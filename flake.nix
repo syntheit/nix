@@ -339,6 +339,7 @@
           modules = [
             ./hosts/bedrock
             inputs.disko.nixosModules.disko
+            inputs.sops-nix.nixosModules.sops
             inputs.home-manager.nixosModules.home-manager
             {
               nixpkgs.overlays = [

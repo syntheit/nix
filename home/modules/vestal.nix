@@ -216,6 +216,12 @@ in
               # open on tailscale0 only). IP, not MagicDNS: mini drops concurrent lookups.
               url = "http://100.96.21.56:8420";
             }
+            {
+              name = "bedrock";
+              # foyer api-only on bedrock, over Tailscale (not public; port 8420 is
+              # not opened in the firewall). IP, not MagicDNS: mini drops concurrent lookups.
+              url = "http://100.69.189.42:8420";
+            }
           ];
         };
         exchange =
