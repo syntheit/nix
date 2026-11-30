@@ -12,7 +12,7 @@
     ./switchboard.nix
     ./secrets.nix
     ./flake-cache.nix
-    ../../modules/server-safety
+    ../../modules/racknerd-vps.nix
     ../../modules/foyer.nix
   ];
 
@@ -27,11 +27,6 @@
   malli.conduit.upstream.registry = "nuc";
   malli.conduit.upstream.bootstrapPkg = "nuc";
   malli.conduit.upstream.git = "nuc";
-
-  services.serverSafety = {
-    enable = true;
-    user = "matv";
-  };
 
   # Foyer — server dashboard (API-only, no frontend needed)
   services.foyer = {
@@ -100,60 +95,17 @@
 
   # SSH — key-only, non-standard port
   services.openssh = {
-    enable = true;
     ports = [ 64829 ];
     settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
-      PrintLastLog = false;
       # Allow harbor's reverse tunnel to bind to 0.0.0.0 so external clients
       # can hit conduit:2223 → harbor:turntable:22
       GatewayPorts = "yes";  # Allow harbor's reverse tunnel to bind 0.0.0.0:2223
     };
   };
 
-  # User
-  users = {
-    defaultUserShell = pkgs.zsh;
-    users.matv = {
-      isNormalUser = true;
-      extraGroups = [ "wheel" ];
-      # "*" = no password, but not locked like the default "!": the rescue sshd
-      # runs UsePAM no, and OpenSSH then refuses even key logins to a locked account.
-      hashedPassword = "*";
-      openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
-      ];
-    };
-  };
-
-  # Nix
-  nix = {
-    settings = {
-      experimental-features = [ "nix-command" "flakes" "pipe-operators" ];
-      auto-optimise-store = true;
-      trusted-users = [ "root" "matv" ];
-      max-jobs = "auto";
-      cores = 0;
-    };
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 14d";
-    };
-  };
-
-  # Passwordless sudo for remote deploys via nixos-rebuild --use-remote-sudo
-  security.sudo.wheelNeedsPassword = false;
-
-  nixpkgs.config.allowUnfree = true;
-
   # Network performance tuning
   boot.kernel.sysctl = {
-    # BBR congestion control — much better for long-distance connections (BA→NYC)
-    "net.core.default_qdisc" = "fq";
-    "net.ipv4.tcp_congestion_control" = "bbr";
     # Increase UDP/TCP buffer sizes for WireGuard throughput
     "net.core.rmem_max" = 16777216;
     "net.core.wmem_max" = 16777216;
@@ -162,16 +114,7 @@
     # TCP buffer auto-tuning
     "net.ipv4.tcp_rmem" = "4096 1048576 16777216";
     "net.ipv4.tcp_wmem" = "4096 1048576 16777216";
-    # Enable TCP fast open
-    "net.ipv4.tcp_fastopen" = 3;
-    # Memory-constrained VPS: prefer keeping pages in RAM over
-    # swapping. Default 60 is aggressive; 10 only swaps under real
-    # pressure. Keeps deus-server's working set hot.
-    "vm.swappiness" = 10;
   };
-
-  programs.mosh.enable = true;
-  programs.zsh.enable = true;
 
   # System packages
   environment.systemPackages = with pkgs; [
@@ -689,22 +632,12 @@
           - "[CONNECTED] == true"
   '';
 
-  # Cap journal
-  services.journald.settings.Journal = {
-    SystemMaxUse = "200M";
-    MaxRetentionSec = "1month";
-  };
-
   # BTRFS scrub
   services.btrfs.autoScrub = {
     enable = true;
     interval = "monthly";
     fileSystems = [ "/" ];
   };
-
-  # Locale
-  time.timeZone = "America/New_York";
-  i18n.defaultLocale = "en_US.UTF-8";
 
   system.stateVersion = "23.11"; # Set by nixos-infect
 }

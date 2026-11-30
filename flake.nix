@@ -329,6 +329,33 @@
           ];
         };
 
+        # bedrock — RackNerd KVM VPS (Ashburn VA), installed with nixos-anywhere
+        # + disko. Shares hosts/conduit's RackNerd base (modules/racknerd-vps.nix).
+        bedrock = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = specialArgs // {
+            hostName = "bedrock";
+          };
+          modules = [
+            ./hosts/bedrock
+            inputs.disko.nixosModules.disko
+            inputs.home-manager.nixosModules.home-manager
+            {
+              nixpkgs.overlays = [
+                (import ./overlays { inherit inputs lib; }).modifications
+                (import ./overlays { inherit inputs lib; }).additions
+              ];
+              home-manager.useGlobalPkgs = true;
+              home-manager.useUserPackages = true;
+              home-manager.backupFileExtension = "bkp";
+              home-manager.extraSpecialArgs = specialArgs // {
+                hostName = "bedrock";
+              };
+              home-manager.users."matv" = import ./hosts/bedrock/home.nix;
+            }
+          ];
+        };
+
         raven = nixpkgs.lib.nixosSystem {
           system = "aarch64-linux";
           specialArgs = specialArgs // {
