@@ -41,6 +41,12 @@ in
         User = "matv";
         Port = 64829;
       };
+      # bedrock: RackNerd VPS in Ashburn, third k3s voter.
+      "bedrock" = {
+        HostName = "100.69.189.42";
+        IdentityFile = "~/.ssh/mainkey";
+        User = "matv";
+      };
       "harbor.tunnel" = {
         HostName = "harbor-ssh.matv.io";
         IdentityFile = "~/.ssh/mainkey";

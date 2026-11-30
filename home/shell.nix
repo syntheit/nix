@@ -11,6 +11,7 @@ let
   # tmux session on that host (default session "1"; an arg naming a dir under
   # ~/Projects auto-cds there; "nix" -> ~/nix).
   sessionHosts = {
+    b = "bedrock";
     f = "fajita";
     h = "harbor";
     i = "mini";
@@ -21,10 +22,10 @@ let
   };
 
   # swift roams (cafe wifi) -> mosh; the LAN machines talk over plain ssh.
-  # harbor is remote for everyone, so it is always mosh.
+  # harbor and bedrock are remote for everyone, so they are always mosh.
   # fajita is a roaming phone on Tailscale -> always mosh (survives cell/wifi handoff).
   transportFor = target:
-    if hostName == "swift" || target == "swift" || target == "harbor" || target == "fajita" then
+    if hostName == "swift" || target == "swift" || target == "harbor" || target == "bedrock" || target == "fajita" then
       "mosh"
     else
       "ssh";

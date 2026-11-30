@@ -37,6 +37,8 @@
     config.users.users.matv.openssh.authorizedKeys.keys;
 
   services.tailscale.enable = true;
+  # Opens Tailscale's UDP port so peers get a direct connection instead of a relay.
+  services.tailscale.openFirewall = true;
 
   services.fail2ban = {
     enable = true;
