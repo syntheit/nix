@@ -3,5 +3,8 @@
 { ... }:
 
 {
-  imports = [ ../conduit/home.nix ];
+  imports = [
+    ../conduit/home.nix
+    ../../home/modules/tmux.nix
+  ];
 }

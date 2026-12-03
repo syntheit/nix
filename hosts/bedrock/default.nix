@@ -2,11 +2,13 @@
 
 # bedrock: RackNerd KVM VPS in Ashburn VA (6 vCPU, ~6 GB RAM, one 85 GB virtio
 # disk, legacy BIOS). Shared RackNerd bits live in modules/racknerd-vps.nix.
-# No sops secrets until the host key exists after install.
+# Secrets come from secrets/bedrock.yaml (see secrets.nix).
 {
   imports = [
     ../../modules/racknerd-vps.nix
+    ../../modules/foyer.nix
     ./disko.nix
+    ./secrets.nix
   ];
 
   networking = {
@@ -39,6 +41,20 @@
   services.tailscale.enable = true;
   # Opens Tailscale's UDP port so peers get a direct connection instead of a relay.
   services.tailscale.openFirewall = true;
+
+  # Foyer: server dashboard (API-only, no frontend needed). Reached over
+  # Tailscale only: port 8420 is NOT opened in the firewall; tailscale0 is a
+  # trusted interface above.
+  services.foyer = {
+    enable = true;
+    mode = "api-only";
+    domain = "bedrock.matv.io";
+    allowSignups = false;
+    jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
+    authorizedKeys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
+    ];
+  };
 
   services.fail2ban = {
     enable = true;

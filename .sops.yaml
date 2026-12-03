@@ -7,6 +7,7 @@ keys:
   - &vista age1l975qherqrl44a9tqhr45gwm78pldzw4mkunkqa94rul8as7238slrdlg3
   - &fajita age12c6ynak5tk7r3s3el3jdd7fugq0703dd92fyjf2g4p74uzade4aqkssr4e
   - &mini age1k47kd4m2td96frm7k76crmc54hqkyz6rq3j25x8nzq0nr0umfygsqk5xx7
+  - &bedrock age1gs3q5eaaflpdwravekhtx6qw4x5vu363r9c5f5qr9t8kht78c42squy3tx
   - &daniel age179l0hwpm4h40raspjng5hscgfnl4ycng8sragp9kfsyu8ej849mqn4797w
 
 creation_rules:
@@ -30,6 +31,11 @@ creation_rules:
     key_groups:
       - age:
           - *raven
+          - *daniel
+  - path_regex: secrets/bedrock\.yaml$
+    key_groups:
+      - age:
+          - *bedrock
           - *daniel
   - path_regex: secrets/conduit\.yaml$
     key_groups:
