@@ -1,4 +1,4 @@
-{ vars, ... }:
+{ pkgs, vars, ... }:
 {
   imports = [
     ../../profiles/base.nix
@@ -21,6 +21,9 @@
   ];
 
   networking.hostName = "mantle";
+
+  # Immich CLI for bulk uploads to harbor's Immich (`immich login <url> <key>`).
+  environment.systemPackages = [ pkgs.immich-cli ];
 
   services.tailscale.enable = true;
   # Trust the Tailscale interface.
