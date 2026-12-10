@@ -51,6 +51,10 @@ in
 
   # hunt apartments daily pipeline (~/Projects/hunt/scripts/daily.sh): collect → enrich → score → export → raven.
   # The script holds data/daily.lock, so a run still going (e.g. a manual `hunt-run`) makes this one exit.
+  # Since Dec 10 2026 both hunts are off ([daily] enabled = false in hunts/apartments and hunts/cars hunt.toml: apartment
+  # found, car bought), so a run scrapes nothing. The timer stays for what daily.sh still does every night: fast-forward
+  # and test-gate the checkout the hunt-events-* steps below run from (events.sh never touches git), and snapshot the hunt
+  # DBs (events included) with the copy to harbor. Flipping a switch back on in the repo restarts that hunt; no rebuild.
   # 04:00 (+ up to 20 min), while nobody is working on the box. The 15:00 details window's blocks clear their 12 h
   # cooldown by ~03:40. Persistent: a night with the box off runs it once at the next boot.
   systemd.services.hunt-daily = {
@@ -97,14 +101,8 @@ in
       TimeoutStartSec = "10h";
     };
   };
-  systemd.timers.hunt-details = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "*-*-* 15:00:00 America/Argentina/Buenos_Aires";
-      RandomizedDelaySec = "20m";
-      Persistent = true;
-    };
-  };
+  # No timer since Dec 10 2026: the window is apartments only and the apartments are off (it would fire and exit). By hand:
+  # systemctl start hunt-details. With the apartments back on, restore its timer: daily 15:00 ART, 20 min jitter, Persistent.
 
   # hunt events (Instagram venues → raw posts → events.json on raven), the_construct events-spec.md. Each run pulls
   # Daniel's approved watch list from construct (ssh raven construct api GET /api/events/watch), runs one step, exports
