@@ -19,7 +19,8 @@ let
 
   # `construct routes|api|capture|openapi`: the portal's API for Claude Code and scripts. Runs in-process on the
   # production DB (no server, no session) with the service's sources. Seerr and Jellyfin (culture canon/recs, sync) read their
-  # keys from the sops files, owner = the service user. Needs `construct-life-rebuild` once for dist/cli.js.
+  # keys from the sops files, owner = the service user, and so does the accounts key (Settings > Accounts credentials).
+  # Needs `construct-life-rebuild` once for dist/cli.js.
   cliScript = pkgs.writeShellScriptBin "construct" ''
     exec env \
       CONSTRUCT_DB=/var/lib/construct/construct.db \
@@ -28,6 +29,7 @@ let
       CONSTRUCT_AI_MODEL=claude-sonnet-5-5 \
       SEERR_URL=${cfg.seerrUrl} \
       SEERR_API_KEY_FILE=${config.sops.secrets.seerr_api_key.path} \
+      CONSTRUCT_SECRETS_KEY_FILE=${config.sops.secrets.construct_secrets_key.path} \
       ${lib.optionalString (cfg.jellyfinUrl != null) "JELLYFIN_URL=${cfg.jellyfinUrl} JELLYFIN_API_KEY_FILE=${config.sops.secrets.jellyfin_api_key.path} \\"}
       CAR_HUNT_DIR=${cfg.carHuntDir} \
       APARTMENT_HUNT_EXPORT=${cfg.apartmentExport} \
@@ -135,6 +137,8 @@ in
         CONSTRUCT_DB = "/var/lib/construct/construct.db";
         CONSTRUCT_LIFE = cfg.lifeDir;
         ANTHROPIC_KEY_FILE = config.sops.secrets.anthropic_key.path;
+        # Decrypts the account credentials (Radicale, iCal feeds, Immich) the app stores in its DB.
+        CONSTRUCT_SECRETS_KEY_FILE = config.sops.secrets.construct_secrets_key.path;
         CONSTRUCT_AI_MODEL = "claude-sonnet-5-5";
         ANTHROPIC_WORKSPACE_ID = "wrkspc_01LpEQYMaLkXFBGsrjGRwfYm";
         CONSTRUCT_OWNER_EMAIL = "daniel@matv.io"; # must match the Cloudflare Access login email

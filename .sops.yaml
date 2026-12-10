@@ -27,6 +27,12 @@ creation_rules:
       - age:
           - *raven
           - *daniel
+  # construct's key for credentials stored in its DB (Settings > Accounts); raven only, never in the DB or its backups.
+  - path_regex: secrets/construct-secrets\.yaml$
+    key_groups:
+      - age:
+          - *raven
+          - *daniel
   - path_regex: secrets/raven\.yaml$
     key_groups:
       - age:

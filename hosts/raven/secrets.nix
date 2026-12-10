@@ -21,6 +21,14 @@
   sops.secrets.seerr_api_key = { owner = "droid"; mode = "0400"; };
   sops.secrets.jellyfin_api_key = { owner = "droid"; mode = "0400"; };
 
+  # construct: AES-256-GCM key for the credentials Settings > Accounts stores in its DB (Radicale password, iCal feed address,
+  # Immich key). Kept out of /var/lib/construct and its backups; recoverable from this file with Daniel's age key.
+  sops.secrets.construct_secrets_key = {
+    sopsFile = ../../secrets/construct-secrets.yaml; # own file (raven + daniel), so adding it didn't need to reopen raven.yaml
+    owner = "droid";
+    mode = "0400";
+  };
+
   # construct backup (modules/construct-backup.nix): private ed25519 key that pushes to harbor's construct-backup
   # account (rrsync -wo); its public half is services.constructBackup.receive.authorizedKey in hosts/harbor.
   sops.secrets.construct_backup_ssh_key = {
