@@ -16,14 +16,19 @@ let
   # path available: SSH into the phone itself (raven-phone, Termux sshd) and
   # flip it on as root. If that SSH hop is itself down, there's currently no
   # fallback — see the note at the bottom about making this boot-persistent.
-  ip = "192.168.0.197";
+  # No fixed IP: the phone is found by MAC each run (raven-phone-ip.nix).
+  ravenPhoneIp = import ./raven-phone-ip.nix { inherit pkgs lib; };
   port = "5555";
 
   ravenScrcpy = pkgs.writeShellScriptBin "raven-scrcpy" ''
     set -euo pipefail
     notify=${pkgs.libnotify}/bin/notify-send
     adb=${pkgs.android-tools}/bin/adb
-    target="${ip}:${port}"
+    if ! ip=$(${ravenPhoneIp}/bin/raven-phone-ip); then
+      $notify -u critical "raven" "Phone not found on the LAN (looked up by MAC)"
+      exit 1
+    fi
+    target="$ip:${port}"
 
     # `adb connect` reports "connected to" at the TCP level regardless of
     # authorization — it says that just as happily for an unauthorized device.
@@ -79,7 +84,10 @@ let
   '';
 in
 lib.mkIf (hostName == "mantle") {
-  home.packages = [ ravenScrcpy ];
+  home.packages = [
+    ravenScrcpy
+    ravenPhoneIp
+  ];
 
   # xdg.desktopEntries is a no-op in this config (xdg.enable = false disables
   # the xdg.dataFile wiring it depends on) — write the .desktop directly, same

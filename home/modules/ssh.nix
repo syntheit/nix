@@ -7,8 +7,22 @@
 }:
 
 let
+  ravenPhoneIp = import ./raven-phone-ip.nix { inherit pkgs lib; };
+  ravenTailscaleIp = "100.98.64.97";
+  # raven-phone's ProxyCommand: dial whatever LAN IP the phone has right now.
+  ravenPhoneProxy = pkgs.writeShellScript "raven-phone-proxy" ''
+    ip=$(${ravenPhoneIp}/bin/raven-phone-ip) || exit 1
+    exec ${pkgs.netcat-openbsd}/bin/nc "$ip" "$1"
+  '';
+  # raven's ProxyCommand on mantle: LAN hop through the phone's sshd when the
+  # phone is on this LAN, else plain Tailscale (same host key either way,
+  # since ssh keys it by the "raven" alias).
   ravenLanProxy = pkgs.writeShellScript "raven-lan-proxy" ''
-    exec ssh -o ControlMaster=no -o ControlPath=none raven-phone 'exec nc "$(ip -4 neigh | awk "/avf_tap/ && /lladdr/ {print \$1; exit}")" 22'
+    if ${ravenPhoneIp}/bin/raven-phone-ip >/dev/null; then
+      exec ssh -o ControlMaster=no -o ControlPath=none raven-phone 'exec nc "$(ip -4 neigh | awk "/avf_tap/ && /lladdr/ {print \$1; exit}")" 22'
+    fi
+    echo "raven: phone not on this LAN, using Tailscale" >&2
+    exec ${pkgs.netcat-openbsd}/bin/nc ${ravenTailscaleIp} 22
   '';
 in
 {
@@ -114,7 +128,7 @@ in
           }
         else
           {
-            HostName = "100.98.64.97";
+            HostName = ravenTailscaleIp;
           }
       );
       "raven.tunnel" = {
@@ -164,8 +178,11 @@ in
     }
     # jump host for raven's LAN path — only defined on mantle
     // lib.optionalAttrs (hostName == "mantle") {
+      # The phone's Termux sshd. No fixed IP: found by MAC on every connect
+      # (raven-phone-ip.nix), host key pinned to the alias, not the address.
       "raven-phone" = {
-        HostName = "192.168.0.197"; # TP-Link LAN moved to .0.x when Personal (192.168.1.1) went in upstream
+        HostKeyAlias = "raven-phone";
+        ProxyCommand = "${ravenPhoneProxy} %p";
         Port = 8022;
         User = "droid";
         IdentityFile = "~/.ssh/mainkey";
