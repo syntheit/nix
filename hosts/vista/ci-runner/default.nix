@@ -92,7 +92,10 @@ let
     "100.109.63.87:22" # harbor (tailnet)
     "100.75.241.25:22" # mini (tailnet)
     "100.100.100.100:53" # tailscale DNS
-    "192.168.0.100:22" # mantle (LAN)
+    # mantle by tailnet IP: its LAN address changes with the router (it was
+    # .0.100, now .1.2). The LAN path is covered by vista's own LAN IP and
+    # the gateway, which slot-prepare.sh looks up live.
+    "100.75.104.50:22" # mantle (tailnet)
     "169.254.169.254:80" # link-local metadata address
   ];
 
