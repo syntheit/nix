@@ -14,6 +14,7 @@
     ./brightness.nix
     ./windscribe.nix
     ./whisper.nix
+    ./blender.nix
     ./construct-worker.nix
     ../../system
     ../../services
