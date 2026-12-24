@@ -7,6 +7,7 @@
   imports = [
     ../../modules/racknerd-vps.nix
     ../../modules/foyer.nix
+    ../../modules/k3s-server.nix
     ./disko.nix
     ./secrets.nix
   ];
@@ -54,6 +55,12 @@
     authorizedKeys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
     ];
+  };
+
+  # k3s: node 1 of 3, so it initializes the cluster (no serverAddr).
+  services.k3sCluster = {
+    enable = true;
+    nodeIP = "100.69.189.42";
   };
 
   services.fail2ban = {

@@ -43,6 +43,14 @@ creation_rules:
       - age:
           - *bedrock
           - *daniel
+  # k3s join token, one value shared by the three cluster servers.
+  - path_regex: secrets/k3s\.yaml$
+    key_groups:
+      - age:
+          - *bedrock
+          - *harbor
+          - *vista
+          - *daniel
   - path_regex: secrets/conduit\.yaml$
     key_groups:
       - age:
