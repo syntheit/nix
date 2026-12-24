@@ -26,6 +26,15 @@ let
     echo "tailscale0 does not hold ${cfg.nodeIP} after 60s" >&2
     exit 1
   '';
+
+  # tmpfiles leaves an existing plain directory alone and tolerates its own
+  # failures, so check. 256 is the inode of every btrfs subvolume root.
+  requireSubvolume = pkgs.writeShellScript "k3s-require-subvolume" ''
+    if [ "$(${pkgs.coreutils}/bin/stat -c %i /var/lib/rancher)" != 256 ]; then
+      echo "/var/lib/rancher is not a btrfs subvolume, refusing to start" >&2
+      exit 1
+    fi
+  '';
 in
 {
   options.services.k3sCluster = {
@@ -76,9 +85,17 @@ in
       systemd.services.k3s = {
         after = [ "tailscaled.service" ];
         wants = [ "tailscaled.service" ];
-        serviceConfig.ExecStartPre = "${waitForNodeIP}";
+        serviceConfig.ExecStartPre = [ "${waitForNodeIP}" ];
       };
     }
+
+    # etcd and containerd churn must stay out of snapshots of the root
+    # subvolume, which would pin it. tmpfiles runs before k3s both at boot and
+    # on a switch (sysinit-reactivation.target).
+    (lib.mkIf (config.fileSystems."/".fsType == "btrfs") {
+      systemd.tmpfiles.rules = [ "v /var/lib/rancher 0755 root root -" ];
+      systemd.services.k3s.serviceConfig.ExecStartPre = lib.mkBefore [ "${requireSubvolume}" ];
+    })
 
     # flannel and tailscale install their own routes and rules; networkd would
     # otherwise remove them when it reconfigures.

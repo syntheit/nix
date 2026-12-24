@@ -35,6 +35,7 @@
     ../../modules/construct-backup.nix
     ../../modules/jelly-recs.nix
     ../../modules/harborfin.nix
+    ../../modules/k3s-server.nix
   ];
 
   services.serverSafety = {
@@ -195,6 +196,13 @@
     };
     pingAllowlist = [ "10.100.0.1" "conduit" ];
     gatusURL = "http://10.100.0.1:3001"; # Gatus runs on conduit, reachable via WireGuard
+  };
+
+  # k3s: node 2 of 3, joins the cluster bedrock initialized.
+  services.k3sCluster = {
+    enable = true;
+    nodeIP = "100.109.63.87";
+    serverAddr = "https://100.69.189.42:6443";
   };
 
   # Networking configuration
