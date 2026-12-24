@@ -17,6 +17,8 @@
         "/arespool/nextcloud/data/topikzero/files/Photos/InstantUpload:/mnt/media/InstantUpload:ro"
         "/arespool/photos-videos:/mnt/media/photos-videos:ro"
         "/etc/localtime:/etc/localtime:ro"
+        # Re-downloadable data, on the SSD, not backed up
+        "/var/cache/immich:/cache"
       ];
       dependsOn = [ "immich_postgres" "immich_redis" ];
       extraOptions = [
@@ -40,8 +42,10 @@
 
     };
     immich_postgres = {
-      image = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0";
+      image = "ghcr.io/immich-app/postgres:19-vectorchord1.5.0";
       environmentFiles = [ config.sops.templates."immich-postgres.env".path ];
+      # The PG 19 cluster lives in the 19/ subfolder of this mount (the image finds
+      # it there). Major upgrades: run the same tag with `-upgrade` once.
       volumes = [
         "/arespool/appdata/immich/postgres/pgdata:/var/lib/postgresql/data"
       ];
@@ -72,6 +76,8 @@
 
     };
   };
+
+  systemd.tmpfiles.rules = [ "d /var/cache/immich 0755 root root -" ];
 
   # Network + NVIDIA dependencies
   systemd.services.docker-immich_server.after = [ "docker-networks.service" "nvidia-container-toolkit-cdi-generator.service" ];

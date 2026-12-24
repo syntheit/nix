@@ -137,8 +137,11 @@ in
 
     };
     karakeep_meilisearch = {
-      image = "getmeili/meilisearch:v1.11";
+      # Version follows Karakeep's docker-compose.yml. A bump needs a one-off
+      # start with MEILI_UPGRADE_DB=true.
+      image = "getmeili/meilisearch:v1.55.0";
       environmentFiles = [ config.sops.templates."karakeep-meilisearch.env".path ];
+      environment = { MEILI_NO_ANALYTICS = "true"; };
       volumes = [
         "karakeep_meilisearch_data:/meili_data"
       ];
@@ -146,12 +149,10 @@ in
 
     };
     karakeep_chrome = {
-      image = "gcr.io/zenika-hub/alpine-chrome:latest";
-      environment = {
-        CHROME_FLAGS = "--disable-gpu --no-sandbox --disable-dev-shm-usage --remote-debugging-address=0.0.0.0 --remote-debugging-port=9222";
-      };
-      cmd = [ "chromium-browser" "--headless" "--disable-gpu" "--no-sandbox" "--disable-dev-shm-usage" "--remote-debugging-address=0.0.0.0" "--remote-debugging-port=9222" ];
-      extraOptions = [ "--network=karakeep_default" ];
+      # The image's entrypoint sets the remote-debugging flags itself; don't add them.
+      image = "ghcr.io/karakeep-app/karakeep-chrome:release";
+      cmd = [ "--disable-gpu" "--disable-dev-shm-usage" "--hide-scrollbars" "--disable-blink-features=AutomationControlled" "--window-size=1440,900" ];
+      extraOptions = [ "--network=karakeep_default" "--init" ];
 
     };
 
