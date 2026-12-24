@@ -27,6 +27,24 @@
     owner = "matv";
     mode = "0400";
   };
+  # eBay developer keyset (production; Browse API via client-credentials,
+  # read-only listing searches). Lives in secrets/shared.yaml so other hosts
+  # can declare it too. Read from /run/secrets/ebay_client_{id,secret}.
+  sops.secrets.ebay_client_id = {
+    sopsFile = ../../secrets/shared.yaml;
+    owner = "matv";
+    mode = "0400";
+  };
+  sops.secrets.ebay_dev_id = {
+    sopsFile = ../../secrets/shared.yaml;
+    owner = "matv";
+    mode = "0400";
+  };
+  sops.secrets.ebay_client_secret = {
+    sopsFile = ../../secrets/shared.yaml;
+    owner = "matv";
+    mode = "0400";
+  };
   # construct — Anthropic API for in-app agents (the "API" button; the other
   # button runs local Claude Code). Read from /run/secrets/anthropic_key.
   sops.secrets.anthropic_key = {
