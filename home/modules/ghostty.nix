@@ -53,6 +53,11 @@
       # Terminal
       term = "xterm-256color";
 
+      # Copy the moment a mouse selection ends. Linux already does this
+      # (primary); macOS defaults to none, so a selection that vanishes on
+      # release (shift-drag over mosh/tmux) left nothing to Cmd+C.
+      copy-on-select = if pkgs.stdenv.hostPlatform.isDarwin then "clipboard" else "primary";
+
       # macOS
       macos-option-as-alt = true;
       macos-titlebar-style = "hidden";

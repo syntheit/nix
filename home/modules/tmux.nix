@@ -96,6 +96,10 @@
       # Direct Alt-binding to enter copy-mode (single OSK chord, no prefix needed)
       bind -n M-u copy-mode
 
+      # Mouse drag copies (OSC 52) but keeps the highlight instead of cancelling
+      # on release, so it's visible that the copy happened. q/Esc/click clears.
+      bind -Tcopy-mode-vi MouseDragEnd1Pane send -X copy-pipe-no-clear
+
       # PgUp directly enters copy-mode and scrolls up one page (OSK PgUp tap)
       bind -n PPage copy-mode -u
     '';
