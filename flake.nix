@@ -276,6 +276,9 @@
         system: nixpkgs.legacyPackages.${system}.nixfmt-tree
       );
 
+      # VM test, run by hand: nix build .#test-server-safety
+      packages.x86_64-linux.test-server-safety = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest ./tests/server-safety.nix;
+
       nixosConfigurations = {
         mantle = mkNixos {
           hostName = "mantle";
