@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cnpg-controller-manager
+  namespace: cnpg-system
+spec:
+  # A standby takes over the leader lease if the active copy's node dies, which
+  # may be the node that also held the primary database.
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: cloudnative-pg
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: manager
+          # Pinned by digest, so there is nothing new to pull, and a registry
+          # outage must not stop a restart.
+          imagePullPolicy: IfNotPresent
+          env:
+            # The operator also copies itself from this image into each
+            # database pod. Keep it equal to the digest in kustomization.yaml.
+            - name: OPERATOR_IMAGE_NAME
+              value: ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
+          resources:
+            requests:
+              cpu: 20m
+              memory: 100Mi
+            limits:
+              # A CPU limit would only slow down a failover.
+              cpu: null
+              memory: 200Mi

@@ -1,0 +1,7 @@
+# Platform pieces that need no custom resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cnpg
+  - coredns.yaml
+  - storageclass.yaml

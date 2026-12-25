@@ -1,0 +1,57 @@
+# The shared Postgres. Services: main-rw (primary), main-ro (replicas).
+#
+# Deleting this object or its namespace deletes the pods and claims. The volumes
+# stay (local-path-retain), but putting a database back on them is manual work.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: main
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-202612210809-standard-trixie@sha256:098d55e73d851849dc7eb0cc4d7f2c93c33c57696bcccccedbde746641e21b54
+  enableSuperuserAccess: false
+
+  storage:
+    storageClass: local-path-retain
+    # local-path does not enforce this.
+    size: 10Gi
+
+  # One instance per node, so losing a node loses one copy.
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+  postgresql:
+    parameters:
+      shared_buffers: 128MB
+      # A dead node's replication slot keeps WAL on the primary. Cap it before
+      # it fills the disk. A replica that falls further behind must be rebuilt.
+      max_slot_wal_keep_size: 4GB
+    # A commit returns only once one replica has it too. With none reachable,
+    # writes wait rather than risk being lost.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+      # Fail over only to a replica that provably has every commit.
+      failoverQuorum: true
+
+  # Give a crashed Postgres a chance to restart in place. A dead node takes
+  # about 50s to be noticed before this delay starts.
+  failoverDelay: 15
+
+  # Upgrades restart the primary where it is instead of moving it, possibly to
+  # the far node.
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: restart

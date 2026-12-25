@@ -30,6 +30,52 @@ spec:
     kind: GitRepository
     name: flux-system
 ---
+# CloudNativePG, DNS copies and the storage class.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-controllers
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  # Only the operator, not `wait: true`: with a node down the third DNS copy
+  # stays Pending, and that must not hold up everything that depends on this.
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: cnpg-controller-manager
+      namespace: cnpg-system
+  path: ./k8s/infrastructure/controllers
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-configs
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-controllers
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  # No wait: a database that is degraded because a node is down must not block
+  # app changes.
+  path: ./k8s/infrastructure/configs
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+---
 # No dependsOn flux-system: apps only need the controllers, which are already
 # running by the time this exists, and a broken Flux update must not block
 # app fixes.
@@ -39,6 +85,8 @@ metadata:
   name: apps
   namespace: flux-system
 spec:
+  dependsOn:
+    - name: infra-configs
   interval: 10m
   retryInterval: 1m
   timeout: 5m

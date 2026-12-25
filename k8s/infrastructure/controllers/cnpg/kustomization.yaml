@@ -1,0 +1,24 @@
+# CloudNativePG operator. cnpg-1.31.0.yaml is the unmodified release manifest:
+# https://github.com/cloudnative-pg/cloudnative-pg/releases/tag/v1.31.0
+# sha256 8c21ba315125dc9b32f7c7e91dd25afd417b13865d5d4b1fd924b3387a404520
+# To upgrade, add the new manifest and update the version and digest below.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cnpg-1.31.0.yaml
+images:
+  - name: ghcr.io/cloudnative-pg/cloudnative-pg
+    newTag: 1.31.0
+    digest: sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
+patches:
+  - path: operator.yaml
+  # Deleting a CRD deletes every object of its kind, so never prune these.
+  - target:
+      kind: CustomResourceDefinition|Namespace
+    patch: |-
+      apiVersion: v1
+      kind: any
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

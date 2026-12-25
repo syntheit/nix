@@ -1,0 +1,17 @@
+# One DNS copy per node. k3s owns the coredns Deployment and leaves `replicas`
+# unset, so this autoscaler, pinned at 3, sets it. Flux cannot apply just that
+# field: it adds `selector: null` to a partial Deployment, which is rejected.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: coredns
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: coredns
+  minReplicas: 3
+  maxReplicas: 3
