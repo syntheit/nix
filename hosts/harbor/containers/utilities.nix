@@ -174,7 +174,10 @@ in
     };
 
     # ===== DOCMOST (shared docmost_default network) =====
+    # Moved to the k3s cluster on 2026-12-25 (k8s/apps/docmost). Kept, not started:
+    # its data is the state at the move, for going back.
     docmost = {
+      autoStart = false;
       image = "docmost/docmost:latest";
       environmentFiles = [ config.sops.templates."docmost.env".path ];
       ports = [ "127.0.0.1:3040:3000" ];
@@ -189,6 +192,7 @@ in
 
     };
     docmost_postgres = {
+      autoStart = false;
       image = "postgres:16-alpine";
       environmentFiles = [ config.sops.templates."docmost-postgres.env".path ];
       volumes = [
@@ -198,6 +202,7 @@ in
 
     };
     docmost_redis = {
+      autoStart = false;
       image = "redis:7-alpine";
       cmd = [
         "redis-server"
