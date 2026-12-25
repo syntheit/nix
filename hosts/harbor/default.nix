@@ -26,6 +26,7 @@
     ./vestal-site.nix
     ./retrospend-fdroid.nix
     ./virt.nix
+    ./photo-worker.nix
     ../../modules/server-safety
     ../../modules/argus.nix
     ../../modules/foyer.nix
