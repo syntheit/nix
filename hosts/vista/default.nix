@@ -17,6 +17,7 @@
     ../../modules/btrbk-root.nix
     ../../modules/deus-cli.nix
     ../../modules/foyer.nix
+    ../../modules/k3s-server.nix
     ./disko.nix
     ./secrets.nix
     ./invidious.nix
@@ -89,10 +90,11 @@
   # Docker-published ports (invidious :3000, zot :5001) are DNAT'd before the
   # INPUT chain, so the rules above never see them and the LAN could reach
   # both. Drop them in raw PREROUTING (before the DNAT) unless they come in on
-  # Tailscale, WireGuard or a docker bridge.
+  # Tailscale, WireGuard, a docker bridge or the k3s pod network (pods often
+  # listen on 3000, and this would otherwise drop their traffic too).
   networking.firewall.extraCommands = ''
     ip46tables -t raw -N vista-docker-ports 2>/dev/null || ip46tables -t raw -F vista-docker-ports
-    for i in lo tailscale0 wg0 docker0 br-+; do
+    for i in lo tailscale0 wg0 docker0 br-+ cni0 flannel.1; do
       ip46tables -t raw -A vista-docker-ports -i "$i" -j RETURN
     done
     ip46tables -t raw -A vista-docker-ports -j DROP
@@ -118,6 +120,13 @@
   # NetworkManager (vista is reached over the network). Drop it at the next
   # planned reboot.
   networking.networkmanager.unmanaged = lib.mkBefore [ "interface-name:ve-headscale" ];
+
+  # k3s: node 3 of 3, joins the cluster bedrock initialized.
+  services.k3sCluster = {
+    enable = true;
+    nodeIP = "100.96.21.56";
+    serverAddr = "https://100.69.189.42:6443";
+  };
 
   # ── WireGuard link to conduit (fleet control-plane relay) ─────────────────
   # vista = 10.100.0.4 on the hub-and-spoke wg0 mesh (conduit = 10.100.0.1 hub,
