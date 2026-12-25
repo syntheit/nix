@@ -6,8 +6,9 @@ human you're working with. This file is the bridge between sessions: each
 item below is something to ship later, with the context you need to pick it
 up cold without re-deriving everything we already know.
 
-**This file is NOT committed.** It lives in the working tree as a scratchpad.
-Don't add it to git unless Daniel asks.
+**Parts of this file are out of date.** It was written when the phone ran Phosh;
+it runs GNOME Shell Mobile now. Do not follow advice here about Phosh, about
+keeping ibus disabled, or about building under qemu. Check the current config first.
 
 When Daniel points you at one of these issues, read this whole file once,
 then drill into the specific section. **Read `BOOT_IMG.md` in the same

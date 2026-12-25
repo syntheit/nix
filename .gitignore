@@ -1,7 +1,8 @@
 .DS_Store
-result*
-main
+/result
+/result-*
+/packages/*/src/main
 *.o
-.build/hosts/fajita/TODO.md
+.build/
 # Claude Code per-machine permissions (personal, never shared)
 .claude/settings.local.json
