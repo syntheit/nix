@@ -8,16 +8,19 @@ set -euo pipefail
 
 PUBKEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINjQlc7bGzNNyH/Hy0VYq4NHmME5q0BwSu9K+qSgrfJU foyer@raven phone temperatures"
 GATEWAY=$(ip route | awk '/default/ {print $3; exit}')
+phone() { ssh -p 8022 -i ~/.ssh/mainkey -o BatchMode=yes -o StrictHostKeyChecking=no "$GATEWAY" "$@"; }
 
-ssh -p 8022 -i ~/.ssh/mainkey -o BatchMode=yes -o StrictHostKeyChecking=no "$GATEWAY" "PUBKEY='$PUBKEY' sh -s" <<'PHONE'
-set -eu
-cat > "$HOME/foyer-temps.sh" <<'TEMPS'
+# Android's sh can't write the temp files heredocs need, so both scripts go over stdin.
+phone 'cat > "$HOME/foyer-temps.sh"' <<'TEMPS'
 for z in /sys/class/thermal/thermal_zone*/; do
   case "$(cat "$z/type" 2>/dev/null)" in
     BIG|MID|LITTLE) echo $(( $(cat "$z/temp") / 1000 )) ;;
   esac
 done
 TEMPS
+
+phone "PUBKEY='$PUBKEY' sh -s" <<'KEYS'
+set -eu
 keys="$HOME/.ssh/authorized_keys"
 if grep -qF "$PUBKEY" "$keys"; then
   echo "Key already authorized."
@@ -30,4 +33,4 @@ else
 fi
 echo "Temperatures now:"
 sh "$HOME/foyer-temps.sh"
-PHONE
+KEYS
