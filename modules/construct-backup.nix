@@ -72,7 +72,8 @@ let
 
       # Last, so its mtime on harbor marks a complete run (harbor's staleness check reads it).
       echo "→ push snapshot"
-      rsync -a --partial-dir=.rsync-partial -e "$ssh_cmd" "$stage/construct.db" "$remote:construct.db"
+      # Into "." as well: since rsync 3.5, rrsync fails to replace a file named as the destination.
+      rsync -a --partial-dir=.rsync-partial -e "$ssh_cmd" "$stage/construct.db" "$remote:."
       echo "✓ construct backup done"
     '';
   };
