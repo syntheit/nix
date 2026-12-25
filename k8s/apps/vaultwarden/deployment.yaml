@@ -5,9 +5,9 @@ metadata:
   name: vaultwarden
   namespace: vaultwarden
 spec:
-  # 0 until the data has been moved. Never more than 1: attachments are local
-  # files, and live updates and rate limits are per process.
-  replicas: 0
+  # Never more than 1: attachments are local files, and live updates and rate
+  # limits are per process.
+  replicas: 1
   # Never two copies at once: an upgrade migrates the database.
   strategy:
     type: Recreate

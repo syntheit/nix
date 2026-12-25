@@ -15,7 +15,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/linkding/`: Linkding
 - `components/filesync/`: the agent that keeps an app's files on every node
 - `apps/docmost/`: Docmost and its Redis
-- `apps/vaultwarden/`: Vaultwarden (not running yet, see below)
+- `apps/vaultwarden/`: Vaultwarden
 
 ## How a change reaches the cluster
 
@@ -271,7 +271,9 @@ restore a dump, run `pg_restore` in the database pod as under
 
 ## Vaultwarden
 
-`vault.matv.io`, not moved yet: 0 replicas, and DNS still points at harbor.
+`vault.matv.io` has run here since 2026-12-25. The old container on harbor is kept,
+with its data as it was at the move. Runbook and copies:
+`/arespool/backups/pre-k3s-2026-12-25/`.
 
 The vault is in the `vaultwarden` database. `rsa_key.pem` comes from
 `vaultwarden-secrets.sops.yaml` and signs every session: a different key signs
