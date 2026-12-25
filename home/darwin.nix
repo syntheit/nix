@@ -114,13 +114,16 @@
       # User cancelled the selection
       [ ! -f "$LOCAL" ] && exit 0
 
-      # Ensure remote dir exists and upload
-      ssh harbor "mkdir -p ~/$REMOTE"
-      scp -q "$LOCAL" "harbor:~/$REMOTE/$FILE"
-      rm "$LOCAL"
-
-      # Notification
-      osascript -e "display notification \"$FILE uploaded to harbor\" with title \"Screenshot\""
+      # Ensure remote dir exists and upload; keep the file if harbor is unreachable
+      if ssh -o ConnectTimeout=8 harbor "mkdir -p ~/$REMOTE" &&
+        scp -q -o ConnectTimeout=8 "$LOCAL" "harbor:~/$REMOTE/$FILE"; then
+        rm "$LOCAL"
+        osascript -e "display notification \"$FILE uploaded to harbor\" with title \"Screenshot\""
+      else
+        mkdir -p "$HOME/Pictures/Screenshots"
+        mv "$LOCAL" "$HOME/Pictures/Screenshots/"
+        osascript -e "display notification \"Upload failed, kept in Pictures/Screenshots\" with title \"Screenshot\""
+      fi
     '';
   };
 
