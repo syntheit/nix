@@ -463,7 +463,9 @@
 
   # Paperless-ngx — document management with OCR
   services.paperless = {
-    enable = true;
+    # Runs in the cluster (k8s/apps/paperless). The data here stays as it was at
+    # the move; true again starts the old server on it.
+    enable = false;
     address = "127.0.0.1";
     port = 28981;
     dataDir = "/arespool/appdata/paperless";
