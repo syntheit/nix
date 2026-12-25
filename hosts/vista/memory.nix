@@ -13,7 +13,7 @@
 #   at OOMScoreAdjust 500, die first if the two overlap). A build that needs more belongs on harbor.
 # The caps sum above RAM on purpose: they bound each space, they do not reserve it.
 # Not used: hostcriticalUnits. It sets oom_score_adj -900 on sshd/tailscaled, which every login shell inherits
-# (harbor needs a shellInit shim to undo that); with these caps the login path keeps its RAM without it.
+# (the login-shell shim undoes that); with these caps the login path keeps its RAM without it.
 {
   imports = [ ../../modules/server-safety ];
 
@@ -29,17 +29,4 @@
   # MemoryMax only bounds resident pages: without this a runaway build swaps out to zram until it is full,
   # which is the state the box was in on 2026-11-19. Same budget as the login session's.
   systemd.slices.background.sliceConfig.MemorySwapMax = "4G";
-
-  # Who dies at the cap. The kernel adds oom_score_adj to a process's size, and uid-1000 shells (so tmux panes, agents and
-  # everything they run) start at 0 while systemd --user is at 100 and its services at 200. 2026-12-01 16:16: six pwsh
-  # workers (5.6 GB) filled the 16G session cap; the kernel killed ssh-agent, dbus and then systemd --user instead of pwsh,
-  # and systemd SIGKILLed all of user@1000, every tmux session with it. Raise the shells above both, as harbor does
-  # (hosts/harbor/oom.nix; children inherit it), so the biggest agent job dies and the session stays.
-  environment.shellInit = ''
-    if [ "$(id -u)" = 1000 ] && read -r __oom_adj < /proc/self/oom_score_adj 2>/dev/null \
-      && [ "$__oom_adj" -lt 500 ]; then
-      { echo 500 > /proc/self/oom_score_adj; } 2>/dev/null || true
-    fi
-    unset __oom_adj
-  '';
 }

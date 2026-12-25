@@ -53,15 +53,6 @@
   # A core dump of a crashing tsserver costs GBs of RAM to write (harbor 11-01).
   systemd.coredump.settings.Coredump.Storage = "none";
 
-  # droid's login shells (session-*.scope) start at 0; raise to match user@1000.
-  environment.shellInit = ''
-    if [ "$(id -u)" = 1000 ] && read -r __oom_adj < /proc/self/oom_score_adj 2>/dev/null \
-      && [ "$__oom_adj" -lt 500 ]; then
-      { echo 500 > /proc/self/oom_score_adj; } 2>/dev/null || true
-    fi
-    unset __oom_adj
-  '';
-
   # Swap: nixos-avf already sets up zram0 = ram/4 (~1.7G) via zram-generator.
   # It didn't prevent the 11-20 thrash on its own; the caps above do the work.
 }

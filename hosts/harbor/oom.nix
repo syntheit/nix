@@ -53,7 +53,7 @@
 
     # Make systemd --user services (and tmux servers spawned through it) the
     # preferred victim for the kernel global OOM killer. Login
-    # shells live in session-*.scope instead; see environment.shellInit below.
+    # shells live in session-*.scope instead; see modules/server-safety/memory.nix.
     # Takes effect next time user@1000 starts (all sessions closed, or reboot).
     services."user@1000" = {
       overrideStrategy = "asDropin";
@@ -76,21 +76,6 @@
   # earlyoom removed 2026-11-01: it needs MemAvailable AND free swap low, and
   # MemAvailable stays "healthy" during file-page thrash. It never fired in
   # either stall. systemd-oomd (pressure-based) replaces it.
-
-  # Login shells (sshd/mosh → zsh, tmux panes) sit in session-*.scope and start
-  # at oom_score_adj 0, so user@1000's 500 never reaches them. Raise it for
-  # matv's shells; children inherit it. Unprivileged processes may raise their
-  # own score; the guard avoids lowering one that's already higher.
-  # environment.shellInit lands once in /etc/zshenv (every zsh: interactive,
-  # `ssh host cmd`, mosh-server) and once in /etc/profile (bash/sh logins;
-  # /etc/bashrc sources /etc/profile when no parent shell did).
-  environment.shellInit = ''
-    if [ "$(id -u)" = 1000 ] && read -r __oom_adj < /proc/self/oom_score_adj 2>/dev/null \
-      && [ "$__oom_adj" -lt 500 ]; then
-      { echo 500 > /proc/self/oom_score_adj; } 2>/dev/null || true
-    fi
-    unset __oom_adj
-  '';
 
   # Compressed in-memory swap — OOM protection without disk swap
   zramSwap = {

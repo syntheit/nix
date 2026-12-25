@@ -99,6 +99,24 @@ in
   };
 
   config = lib.mkIf mem.enable {
+    # Who dies at the cap. Login shells (sshd/mosh → zsh, tmux panes) sit in
+    # session-*.scope and start at oom_score_adj 0 (or -900, inherited from a
+    # hostcritical sshd), below systemd --user (100) and its services (200).
+    # 2026-12-01 on vista: pwsh workers filled the session cap and the kernel
+    # killed ssh-agent, dbus and then systemd --user, taking every tmux session
+    # with it. Raise the shells to 500 so the biggest agent job dies instead;
+    # children inherit it. Unprivileged processes may raise their own score; the
+    # guard avoids lowering one that is already higher. environment.shellInit
+    # lands once in /etc/zshenv (every zsh: interactive, `ssh host cmd`,
+    # mosh-server) and once in /etc/profile (bash/sh logins).
+    environment.shellInit = ''
+      if [ "$(id -u)" = ${uid} ] && read -r __oom_adj < /proc/self/oom_score_adj 2>/dev/null \
+        && [ "$__oom_adj" -lt 500 ]; then
+        { echo 500 > /proc/self/oom_score_adj; } 2>/dev/null || true
+      fi
+      unset __oom_adj
+    '';
+
     systemd.slices."user-${uid}" = {
       # Created transiently by logind from user-.slice: must be a drop-in, a
       # full unit file would shadow the template.
@@ -127,7 +145,7 @@ in
       serviceConfig = {
         Slice = "hostcritical.slice";
         # Children inherit this; uid-1000 shells raise themselves back to 500
-        # (hosts/harbor/oom.nix shellInit), so logins don't stay protected.
+        # (environment.shellInit above), so logins don't stay protected.
         OOMScoreAdjust = -900;
       };
     });
