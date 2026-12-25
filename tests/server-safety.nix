@@ -97,10 +97,14 @@
         clear_log()
         machine.succeed("arm-watchdog 1")
         bump()
-        machine.execute("systemd-run --unit=holder ${lib.getExe' pkgs.util-linux "flock"} /run/nixos/switch-to-configuration.lock sleep 95")
+        machine.succeed("systemd-run --unit=holder ${lib.getExe' pkgs.util-linux "flock"} /run/nixos/switch-to-configuration.lock ${pkgs.coreutils}/bin/sleep 95")
+        machine.sleep(2)
+        machine.succeed("systemctl is-active holder")
+        machine.fail("${lib.getExe' pkgs.util-linux "flock"} -n /run/nixos/switch-to-configuration.lock true")
         machine.wait_until_succeeds("systemctl show -p ActiveState --value nixos-rollback.service | grep -q activating", timeout=120)
         machine.fail("disarm-watchdog")
         rolled_back()
+        machine.succeed("journalctl -u nixos-rollback -o cat | grep -qi 'lock'")
 
     with subtest("does not reboot into the new system when the rollback cannot work"):
         clear_log()
