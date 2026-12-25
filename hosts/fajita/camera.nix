@@ -327,7 +327,7 @@ in
   #     EXIF orientation (which many viewers ignore); v4 briefly lost even
   #     that by bypassing camerabin's tagsetter.
   nixpkgs.overlays = [
-    (final: prev: {
+    (_final: prev: {
       snapshot = prev.snapshot.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./camera/patches/20-snapshot-flash-and-fullres.patch

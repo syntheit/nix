@@ -271,6 +271,11 @@
       ];
     in
     {
+      # `nix fmt` formats every .nix file.
+      formatter = lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
+        system: nixpkgs.legacyPackages.${system}.nixfmt-tree
+      );
+
       nixosConfigurations = {
         mantle = mkNixos {
           hostName = "mantle";

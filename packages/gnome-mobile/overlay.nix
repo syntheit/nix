@@ -155,7 +155,7 @@ in
         '';
       });
 
-  gnome-settings-daemon-mobile = super.gnome-settings-daemon.overrideAttrs (old: {
+  gnome-settings-daemon-mobile = super.gnome-settings-daemon.overrideAttrs (_old: {
     version = "49.mobile.0-unstable-2026-01-30";
     src = super.fetchFromGitLab {
       domain = "gitlab.gnome.org";

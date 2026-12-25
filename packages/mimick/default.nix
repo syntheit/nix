@@ -28,7 +28,7 @@
   gst_all_1,
 }:
 
-rustPlatform.buildRustPackage (finalAttrs: {
+rustPlatform.buildRustPackage (_finalAttrs: {
   pname = "mimick";
   version = "9.8.0-mobile";
 

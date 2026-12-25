@@ -36,8 +36,8 @@ in
   # status_accel=Y on this device. Bump via overlay; iio-sensor-proxy rebuilds
   # against it automatically.
   nixpkgs.overlays = [
-    (final: prev: {
-      libssc = prev.libssc.overrideAttrs (old: {
+    (_final: prev: {
+      libssc = prev.libssc.overrideAttrs (_old: {
         version = "0.4.4";
         src = prev.fetchFromCodeberg {
           owner = "DylanVanAssche";

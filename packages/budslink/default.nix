@@ -17,7 +17,7 @@
   lib,
 }:
 
-stdenv.mkDerivation (finalAttrs: {
+stdenv.mkDerivation (_finalAttrs: {
   pname = "budslink";
   version = "0.1.5";
 
