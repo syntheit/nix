@@ -15,13 +15,22 @@ let
   screenLock = pkgs.writeShellScript "screen-lock" ''
     hyprctl=${config.wayland.windowManager.hyprland.package}/bin/hyprctl
     idle_woke="$XDG_RUNTIME_DIR/screen-lock.idle-woke"
+    # Set while this script has the monitors asleep. Hyprland's own dpmsStatus
+    # can't tell: a monitor that drops off DisplayPort in its sleep is replaced
+    # by a FALLBACK output that reports being on.
+    asleep="$XDG_RUNTIME_DIR/screen-lock.asleep"
 
     # One at a time: a press that lands while another is still running is dropped.
     exec 9>"$XDG_RUNTIME_DIR/screen-lock.lock"
     ${pkgs.util-linux}/bin/flock -n 9 || exit 0
 
-    monitors() { $hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })" > /dev/null; }
-    awake() { $hyprctl monitors -j | ${pkgs.jq}/bin/jq -e 'any(.[]; .dpmsStatus)' > /dev/null; }
+    monitors() {
+      case "$1" in
+        off) ${pkgs.coreutils}/bin/touch "$asleep" ;;
+        on) ${pkgs.coreutils}/bin/rm -f "$asleep" ;;
+      esac
+      $hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })" > /dev/null
+    }
     locked() { [ "$($hyprctl locked)" = true ]; }
 
     # Also restarts a crashed hyprlock (misc.allow_session_lock_restore). A
@@ -51,11 +60,11 @@ let
         # Super already woke idle monitors a moment ago: don't lock on the L.
         if [ -n "$(${pkgs.findutils}/bin/find "$idle_woke" -newermt '-2 seconds' 2> /dev/null)" ]; then
           ${pkgs.coreutils}/bin/rm -f "$idle_woke"
-        elif awake; then
-          lock
-        else
+        elif [ -e "$asleep" ]; then
           monitors on
           if locked; then start_hyprlock; fi
+        else
+          lock
         fi
         ;;
       idle) monitors off ;;
