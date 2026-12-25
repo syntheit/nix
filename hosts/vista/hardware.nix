@@ -549,12 +549,17 @@ in
         subvolume."@" = {
           snapshot_dir = "@snapshots";
         };
+        # Undo for a wrong deletion, not a backup. No weeklies: they would pin build output.
+        subvolume."@home" = {
+          snapshot_dir = "@snapshots";
+          snapshot_preserve = "7d";
+        };
       };
     };
   };
 
   services.journald.settings.Journal = {
-    SystemMaxUse = "500M";
+    SystemMaxUse = "4G"; # k3s alone filled 500M in under a day
     MaxRetentionSec = "1month";
   };
 
