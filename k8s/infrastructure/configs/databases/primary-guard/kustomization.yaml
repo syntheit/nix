@@ -1,0 +1,11 @@
+# Moves the Postgres primary off vista (primary_guard.py). See ../../../../README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rbac.yaml
+  - cronjob.yaml
+configMapGenerator:
+  - name: primary-guard
+    namespace: databases
+    files:
+      - primary_guard.py

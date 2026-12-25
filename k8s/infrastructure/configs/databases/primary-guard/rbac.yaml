@@ -1,0 +1,67 @@
+# What primary_guard.py needs to read, and the one write: the status of
+# Cluster main, which is how a primary is promoted.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: primary-guard
+  namespace: databases
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: primary-guard
+  namespace: databases
+rules:
+  - apiGroups: [postgresql.cnpg.io]
+    resources: [clusters]
+    resourceNames: [main]
+    verbs: [get]
+  - apiGroups: [postgresql.cnpg.io]
+    resources: [clusters/status]
+    resourceNames: [main]
+    verbs: [patch]
+  # To learn which node each instance is on. A list cannot be limited by name,
+  # and instance names change when one is rebuilt.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: primary-guard
+  namespace: databases
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: primary-guard
+subjects:
+  - kind: ServiceAccount
+    name: primary-guard
+    namespace: databases
+---
+# Nodes are cluster-wide. Without this it could promote on a cordoned node, which
+# CloudNativePG would then move away from again.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: primary-guard
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    resourceNames: [bedrock, harbor]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: primary-guard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: primary-guard
+subjects:
+  - kind: ServiceAccount
+    name: primary-guard
+    namespace: databases

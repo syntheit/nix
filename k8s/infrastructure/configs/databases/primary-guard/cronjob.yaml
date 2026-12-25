@@ -1,0 +1,83 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: primary-guard
+  namespace: databases
+spec:
+  # Change to true in git to turn the guard off. Flux undoes a manual edit.
+  suspend: false
+  schedule: "*/5 * * * *"
+  # Not Forbid: a Job whose pod is on a dead node does not finish until the node
+  # returns, and Forbid would then stop every later run. A run ends well within
+  # 5 minutes, so this only ever replaces a stuck one.
+  concurrencyPolicy: Replace
+  startingDeadlineSeconds: 200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # The next run is the retry.
+      backoffLimit: 0
+      activeDeadlineSeconds: 90
+      template:
+        metadata:
+          labels:
+            app: primary-guard
+        spec:
+          restartPolicy: Never
+          serviceAccountName: primary-guard
+          automountServiceAccountToken: true
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            nodeAffinity:
+              # Preferred, not required: it must also run with both US nodes down.
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: [bedrock, harbor]
+          tolerations:
+            - key: node.kubernetes.io/not-ready
+              operator: Exists
+              effect: NoExecute
+              tolerationSeconds: 30
+            - key: node.kubernetes.io/unreachable
+              operator: Exists
+              effect: NoExecute
+              tolerationSeconds: 30
+          containers:
+            - name: guard
+              # For its Python. The file agents run this image on every node, so
+              # no node has to pull it when another is down.
+              image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a # 1.47.0 plus
+              command: [python, /app/primary_guard.py]
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              resources:
+                requests:
+                  cpu: 5m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: app
+                  mountPath: /app
+                  readOnly: true
+          volumes:
+            - name: app
+              configMap:
+                name: primary-guard

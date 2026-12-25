@@ -16,3 +16,4 @@ resources:
   - backup-db-secret.sops.yaml
   - backup.yaml
   - app.yaml
+  - primary-guard
