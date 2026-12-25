@@ -133,6 +133,10 @@ in
         ];
       };
 
+      # This node's copy of Linkding's saved files (k8s/apps/linkding). Pods
+      # use it as uid 33 and cannot create or chown it themselves.
+      systemd.tmpfiles.rules = [ "d /var/lib/linkding-files 0750 33 33 -" ];
+
       # Pods reach the API server and kubelet on the host through cni0 and
       # flannel.1. No public ports are opened.
       networking.firewall.trustedInterfaces = [ "tailscale0" "cni0" "flannel.1" ];

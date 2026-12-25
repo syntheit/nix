@@ -251,6 +251,9 @@
         # construct (raven's nightly push: DB snapshot, blobs, memo audio)
         "/arespool/backups/construct"
 
+        # Linkding's saved files, harbor's copy (k8s/apps/linkding)
+        "/var/lib/linkding-files"
+
         # DB dumps (created by pre-backup hook)
         "/var/lib/harbor-backups/db-dumps"
 

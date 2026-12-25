@@ -5,6 +5,8 @@ resources:
   - cluster.yaml
   - memos-db-secret.sops.yaml
   - memos.yaml
+  - linkding-db-secret.sops.yaml
+  - linkding.yaml
   - backup-db-secret.sops.yaml
   - backup.yaml
   - app.yaml

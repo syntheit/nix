@@ -11,7 +11,8 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/`: one folder per app, listed in `apps/kustomization.yaml`
 - `apps/canary/`: throwaway app for failover tests
 - `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
-- `apps/memos/`: Memos (not running yet, see below)
+- `apps/memos/`: Memos
+- `apps/linkding/`: Linkding (not running yet, see below)
 
 ## How a change reaches the cluster
 
@@ -137,7 +138,8 @@ A run fails if any database fails. **Nothing alerts on that.** Check with:
 Not covered:
 
 - Roles, passwords and database definitions. They come from git.
-- Anything that is not in Postgres, such as files in a volume.
+- Anything that is not in Postgres, such as files in a volume. Linkding's
+  files have their own copy on each node, see [Linkding](#linkding).
 - A table with row-level security, or a large object, makes that database's dump
   fail: the `backup` role can only read (`pg_read_all_data`). An app that uses
   either needs this solved before it moves here.
@@ -172,6 +174,52 @@ The old container on harbor is stopped, and its SQLite data under
 migration script are in `/arespool/backups/pre-k3s-2026-12-24/`. Going back means
 starting `docker-memos` and pointing the DNS name at the `harbor` tunnel; notes
 written since the move would stay behind in Postgres.
+
+## Linkding
+
+Not running yet: the Deployment has `replicas: 0` and `links.matv.io` still
+points at harbor. Set it to 1 only after the data is moved.
+
+Bookmarks are in the `linkding` database. Saved pages, favicons and previews
+(2.6 GB) are files, and every node keeps a full copy in
+`/var/lib/linkding-files`. The directory comes from
+`modules/k3s-server.nix`, so rebuild all three nodes before this is applied.
+
+The `files` DaemonSet runs `apps/linkding/filesync.py` on each node. About every
+minute it copies what the node lacks from the other two. It never overwrites or
+deletes a file, so a node that returns after a failure only adds what it has.
+
+- A node that dies suddenly takes with it the files written in the last 2
+  minutes or so. Their bookmarks stay, and those saved pages answer "not found"
+  until the node is back. If it never comes back, save those pages again.
+- A file deleted in Linkding is copied back from the other nodes and stays on
+  disk, unused. To remove it for good, delete it on all three nodes at once.
+- Linkding does not start on a node whose copy is not complete yet (a new disk).
+- Off-site: only harbor's copy, in the nightly restic backup.
+- The task queue (`tasks.sqlite3`) stays on its node. After a move, unfinished
+  page saves start again by themselves; queued favicon and web archive jobs
+  wait on the old node.
+- `secretkey.txt` comes from `linkding-secrets.sops.yaml`.
+
+Check that the copies match (counts and checksums, no file names). Run it for
+each pod of the DaemonSet; add `--content` to compare the files themselves:
+
+    sudo k3s kubectl -n linkding get pods -l app=linkding-files -o wide
+    sudo k3s kubectl -n linkding exec <pod> -- python /app/filesync.py digest
+    sudo k3s kubectl -n linkding logs <pod> --tail 5
+
+The `assets` lines should match. `favicons` may not: Linkding refreshes those in
+place, and a node keeps the version it has.
+
+`different` in the log counts names that hold different content on two nodes.
+Both are left as they are; compare them by hand. Nothing alerts on a node that
+has stopped copying.
+
+Tests: `python3 -m unittest discover -s k8s/apps/linkding`.
+
+Restoring the database needs the app stopped (see above). Restoring files means
+copying them into `/var/lib/linkding-files` on any one node, owned by 33:33; the
+others fetch them.
 
 ## What is kept when something is removed
 

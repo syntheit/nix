@@ -1,0 +1,92 @@
+# Only the tunnel reaches Linkding. Saving a page runs Chromium on addresses
+# from outside, so it may reach the internet and the database but nothing else
+# inside the cluster or the private networks. Kubelet probes are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: linkding
+  namespace: linkding
+spec:
+  podSelector:
+    matchLabels:
+      app: linkding
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        # Both selectors in one entry: cloudflared pods in that namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflared
+          podSelector:
+            matchLabels:
+              app: cloudflared
+      ports:
+        - protocol: TCP
+          port: 9090
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: databases
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: main
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+---
+# The file agents talk only to each other.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: files
+  namespace: linkding
+spec:
+  podSelector:
+    matchLabels:
+      app: linkding-files
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: &agents
+        - podSelector:
+            matchLabels:
+              app: linkding-files
+      ports: &files
+        - protocol: TCP
+          port: 8081
+  egress:
+    - to: *agents
+      ports: *files
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

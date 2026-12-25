@@ -1,0 +1,14 @@
+# ClusterIP only: NodePort, hostPort and externalIPs bypass the NixOS firewall.
+apiVersion: v1
+kind: Service
+metadata:
+  name: linkding
+  namespace: linkding
+spec:
+  type: ClusterIP
+  selector:
+    app: linkding
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http

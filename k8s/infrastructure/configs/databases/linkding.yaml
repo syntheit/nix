@@ -1,0 +1,40 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: linkding
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: linkding
+  login: true
+  passwordSecret:
+    name: linkding-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: linkding
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: linkding
+  owner: linkding
+  # Unicode case folding, so search ignores case beyond ASCII. Immutable.
+  template: template0
+  encoding: UTF8
+  localeProvider: builtin
+  builtinLocale: C.UTF-8
+  locale: C
+  databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      # CNPG closes each database to everyone but its owner. Without this the
+      # hourly dump job fails.
+      - name: backup
+        type: grant

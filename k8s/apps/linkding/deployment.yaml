@@ -1,0 +1,186 @@
+# Linkding (links.matv.io). See ../../README.md for the rollout state.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkding
+  namespace: linkding
+spec:
+  # 0 until the data is moved. Never more than 1: two copies would write files
+  # on two nodes and run two task queues.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: linkding
+  template:
+    metadata:
+      labels:
+        app: linkding
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's www-data. Its bootstrap.sh needs root (chown), so the
+        # steps it would run are spelled out below.
+        runAsUser: 33
+        runAsGroup: 33
+        fsGroup: 33
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # vista is 160 ms from the database's usual home.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [bedrock, harbor]
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      initContainers:
+        # A node with a new disk has no files yet: wait for the sync.
+        - name: files-ready
+          image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a # 1.47.0 plus
+          command:
+            - sh
+            - -c
+            - test -e /data/.complete || { echo "this node's files are not complete yet"; exit 1; }
+          resources: &small
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /data
+              readOnly: true
+        - name: migrate
+          image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a # 1.47.0 plus
+          command: [sh, -c, "mkdir -p data/assets data/favicons data/previews && exec python manage.py migrate --noinput"]
+          env: &env
+            - name: LD_DB_ENGINE
+              value: postgres
+            - name: LD_DB_HOST
+              value: main-rw.databases.svc
+            - name: LD_DB_PORT
+              value: "5432"
+            - name: LD_DB_DATABASE
+              value: linkding
+            - name: LD_DB_USER
+              value: linkding
+            - name: LD_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: linkding
+                  key: LD_DB_PASSWORD
+            - name: LD_DB_OPTIONS
+              value: '{"sslmode": "require", "connect_timeout": 10}'
+            - name: LD_CSRF_TRUSTED_ORIGINS
+              value: https://links.matv.io
+            - name: LD_DISABLE_BACKGROUND_TASKS
+              value: "False"
+            - name: LD_DISABLE_URL_VALIDATION
+              value: "False"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext: *locked
+          volumeMounts: &mounts
+            - name: files
+              mountPath: /etc/linkding/data
+            - name: secretkey
+              mountPath: /etc/linkding/data/secretkey.txt
+              subPath: secretkey.txt
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            # Chromium's profile, for saving pages.
+            - name: chromium-profile
+              mountPath: /etc/linkding/chromium-profile
+      containers:
+        - name: web
+          image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a # 1.47.0 plus
+          command: [uwsgi, --http, "[::]:9090", uwsgi.ini]
+          env: *env
+          ports:
+            - name: http
+              containerPort: 9090
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          # /health also queries the database, so it must not drive restarts.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          securityContext: *locked
+          volumeMounts: *mounts
+        # Background tasks: favicons, web archive, and saving pages with
+        # Chromium. The queue is data/tasks.sqlite3 on this node only.
+        - name: tasks
+          image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a # 1.47.0 plus
+          command: [sh, -c, "mkdir -p /tmp/home && exec env HOME=/tmp/home python manage.py run_huey -f"]
+          env: *env
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            # Chromium while it saves a page.
+            limits:
+              memory: 1536Mi
+          securityContext: *locked
+          volumeMounts: *mounts
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: secretkey
+          secret:
+            secretName: linkding
+            items:
+              - key: secretkey.txt
+                path: secretkey.txt
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: chromium-profile
+          emptyDir:
+            sizeLimit: 512Mi

@@ -6,4 +6,6 @@ no-autoupdate: true
 ingress:
   - hostname: notes.matv.io
     service: http://memos.memos.svc:5230
+  - hostname: links.matv.io
+    service: http://linkding.linkding.svc:9090
   - service: http_status:404
