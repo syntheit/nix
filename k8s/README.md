@@ -13,6 +13,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
 - `apps/memos/`: Memos
 - `apps/linkding/`: Linkding (not running yet, see below)
+- `components/filesync/`: the agent that keeps an app's files on every node
 
 ## How a change reaches the cluster
 
@@ -187,7 +188,8 @@ Bookmarks are in the `linkding` database. Saved pages, favicons and previews
 `/var/lib/linkding-files`. The directory comes from
 `modules/k3s-server.nix`, so rebuild all three nodes before this is applied.
 
-The `files` DaemonSet runs `apps/linkding/filesync.py` on each node. About every
+The `files` DaemonSet runs `components/filesync/filesync.py` on each node (see
+[Files on every node](#files-on-every-node)). About every
 minute it copies what the node lacks from the other two. It never overwrites or
 deletes a file, so a node that returns after a failure only adds what it has.
 
@@ -217,11 +219,23 @@ place, and a node keeps the version it has.
 Both are left as they are; compare them by hand. Nothing alerts on a node that
 has stopped copying.
 
-Tests: `python3 -m unittest discover -s k8s/apps/linkding`.
+Tests: `python3 -m unittest discover -s k8s/components/filesync`.
 
 Restoring the database needs the app stopped (see above). Restoring files means
 copying them into `/var/lib/linkding-files` on any one node, owned by 33:33; the
 others fetch them.
+
+## Files on every node
+
+`components/filesync` is one script for every app whose files are not in
+Postgres. Each app has its own DaemonSet and settings, so its agents only talk to
+each other. New apps keep their files in `/var/lib/k3s-files/<app>`: add the app
+and its uid to `appFiles` in `modules/k3s-server.nix` and rebuild all three nodes
+before the app is applied. harbor's restic already takes all of
+`/var/lib/k3s-files`. Linkding stays in `/var/lib/linkding-files`.
+
+Changing the script restarts every app's file agents, one node at a time. The
+apps keep running.
 
 ## What is kept when something is removed
 

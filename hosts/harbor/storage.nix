@@ -256,6 +256,9 @@
         # Linkding's saved files, harbor's copy (k8s/apps/linkding)
         "/var/lib/linkding-files"
 
+        # harbor's copy of the files of every other app in the cluster
+        "/var/lib/k3s-files"
+
         # DB dumps (created by pre-backup hook)
         "/var/lib/harbor-backups/db-dumps"
 

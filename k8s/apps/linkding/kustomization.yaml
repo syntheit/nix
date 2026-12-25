@@ -11,9 +11,14 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
-# The hash in the name rolls the agents when the script changes.
-configMapGenerator:
-  - name: filesync
-    namespace: linkding
-    files:
-      - filesync.py
+components:
+  - ../../components/filesync
+# The component's ConfigMap has no namespace of its own.
+patches:
+  - target:
+      kind: ConfigMap
+      name: filesync
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: linkding

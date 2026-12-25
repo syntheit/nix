@@ -13,6 +13,15 @@
 let
   cfg = config.services.k3sCluster;
 
+  # One folder per app under /var/lib/k3s-files: this node's full copy of its
+  # files (k8s/components/filesync). The number is the uid its pods run as; they
+  # cannot create or chown the folder themselves.
+  appFiles = {
+    docmost = 1000;
+    paperless = 315;
+    vaultwarden = 10001;
+  };
+
   # tailscaled being started does not mean the interface has its address yet.
   # Binding etcd before that fails, so wait, then give up and let Restart retry.
   waitForNodeIP = pkgs.writeShellScript "k3s-wait-for-node-ip" ''
@@ -139,7 +148,13 @@ in
 
         # This node's copy of Linkding's saved files (k8s/apps/linkding). Pods
         # use it as uid 33 and cannot create or chown it themselves.
-        systemd.tmpfiles.rules = [ "d /var/lib/linkding-files 0750 33 33 -" ];
+        systemd.tmpfiles.rules = [
+          "d /var/lib/linkding-files 0750 33 33 -"
+          "d /var/lib/k3s-files 0755 root root -"
+        ]
+        ++ lib.mapAttrsToList (
+          app: uid: "d /var/lib/k3s-files/${app} 0750 ${toString uid} ${toString uid} -"
+        ) appFiles;
 
         # Pods reach the API server and kubelet on the host through cni0 and
         # flannel.1. No public ports are opened.

@@ -1,0 +1,11 @@
+# The file agent shared by apps that keep a full copy of their files on every
+# node (filesync.py, configured by environment variables in each app's
+# DaemonSet). An app lists this component and sets the ConfigMap's namespace
+# with a patch: a namespace transformer would break its encrypted Secrets.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# The hash in the name rolls the agents when the script changes.
+configMapGenerator:
+  - name: filesync
+    files:
+      - filesync.py
