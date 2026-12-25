@@ -25,7 +25,6 @@
     };
 
     casks = [
-      "arc"
       "dbeaver-community"
       "iina"
       "karabiner-elements"
