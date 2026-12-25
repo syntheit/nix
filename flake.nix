@@ -212,169 +212,115 @@
         inherit vars;
         extraLibs = import ./libs { inherit lib; };
       };
+
+      ourOverlays =
+        let
+          o = import ./overlays { inherit inputs lib; };
+        in
+        [
+          o.modifications
+          o.additions
+        ];
+
+      # One host. `modules` is the exact import order (list options such as
+      # systemPackages merge in it). `overlays` go before ours, which win.
+      mkHost =
+        builder: system:
+        {
+          hostName,
+          modules,
+          home,
+          user ? vars.user.name,
+          overlays ? [ ],
+        }:
+        let
+          args = specialArgs // {
+            inherit hostName;
+          };
+        in
+        builder {
+          inherit system;
+          specialArgs = args;
+          modules = modules ++ [
+            {
+              nixpkgs.overlays = overlays ++ ourOverlays;
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "bkp";
+                extraSpecialArgs = args;
+                users.${user} = import home;
+              };
+            }
+          ];
+        };
+      mkNixos = mkHost nixpkgs.lib.nixosSystem "x86_64-linux";
+      mkDarwin = mkHost inputs.nix-darwin.lib.darwinSystem "aarch64-darwin";
+
+      sops = inputs.sops-nix.nixosModules.sops;
+      hm = inputs.home-manager.nixosModules.home-manager;
+
+      # Hyprland desktops (mantle, ledger).
+      windscribe = [
+        inputs.windscribe.nixosModules.default
+        { services.windscribe.enable = true; }
+      ];
+      desktopOverlays = [
+        inputs.nur.overlays.default
+        inputs.windscribe.overlays.default
+        inputs.affinity-nix.overlays.default
+      ];
+      darwinModules = [
+        inputs.sops-nix.darwinModules.sops
+        inputs.nix-homebrew.darwinModules.nix-homebrew
+        inputs.home-manager.darwinModules.home-manager
+      ];
     in
     {
       nixosConfigurations = {
-        mantle = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "mantle";
-          };
-          modules = [
-            ./hosts/mantle
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            inputs.windscribe.nixosModules.default
-            {
-              nixpkgs.overlays = [
-                inputs.nur.overlays.default
-                inputs.windscribe.overlays.default
-                inputs.affinity-nix.overlays.default
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              services.windscribe.enable = true;
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "mantle";
-              };
-              home-manager.users."${vars.user.name}" = import ./home;
-            }
-          ];
+        mantle = mkNixos {
+          hostName = "mantle";
+          modules = [ ./hosts/mantle sops hm ] ++ windscribe;
+          overlays = desktopOverlays;
+          home = ./home;
         };
 
-        ledger = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "ledger";
-          };
-          modules = [
-            ./hosts/ledger
-            inputs.home-manager.nixosModules.home-manager
-            inputs.windscribe.nixosModules.default
-            {
-              nixpkgs.overlays = [
-                inputs.nur.overlays.default
-                inputs.windscribe.overlays.default
-                inputs.affinity-nix.overlays.default
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              services.windscribe.enable = true;
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "ledger";
-              };
-              home-manager.users."${vars.user.name}" = import ./home;
-            }
-          ];
+        # No sops: ledger has no secrets file.
+        ledger = mkNixos {
+          hostName = "ledger";
+          modules = [ ./hosts/ledger hm ] ++ windscribe;
+          overlays = desktopOverlays;
+          home = ./home;
         };
 
-        harbor = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "harbor";
-          };
-          modules = [
-            ./hosts/harbor
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "harbor";
-              };
-              home-manager.users."matv" = import ./hosts/harbor/home.nix;
-            }
-          ];
+        harbor = mkNixos {
+          hostName = "harbor";
+          modules = [ ./hosts/harbor sops hm ];
+          user = "matv";
+          home = ./hosts/harbor/home.nix;
         };
 
-        conduit = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "conduit";
-          };
-          modules = [
-            ./hosts/conduit
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "conduit";
-              };
-              home-manager.users."matv" = import ./hosts/conduit/home.nix;
-            }
-          ];
+        conduit = mkNixos {
+          hostName = "conduit";
+          modules = [ ./hosts/conduit sops hm ];
+          user = "matv";
+          home = ./hosts/conduit/home.nix;
         };
 
         # bedrock — RackNerd KVM VPS (Ashburn VA), installed with nixos-anywhere
         # + disko. Shares hosts/conduit's RackNerd base (modules/racknerd-vps.nix).
-        bedrock = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "bedrock";
-          };
-          modules = [
-            ./hosts/bedrock
-            inputs.disko.nixosModules.disko
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "bedrock";
-              };
-              home-manager.users."matv" = import ./hosts/bedrock/home.nix;
-            }
-          ];
+        bedrock = mkNixos {
+          hostName = "bedrock";
+          modules = [ ./hosts/bedrock inputs.disko.nixosModules.disko sops hm ];
+          user = "matv";
+          home = ./hosts/bedrock/home.nix;
         };
 
-        raven = nixpkgs.lib.nixosSystem {
-          system = "aarch64-linux";
-          specialArgs = specialArgs // {
-            hostName = "raven";
-          };
-          modules = [
-            ./hosts/raven
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "raven";
-              };
-              home-manager.users."droid" = import ./hosts/raven/home.nix;
-            }
-          ];
+        raven = mkHost nixpkgs.lib.nixosSystem "aarch64-linux" {
+          hostName = "raven";
+          modules = [ ./hosts/raven sops hm ];
+          user = "droid";
+          home = ./hosts/raven/home.nix;
         };
 
         # fajita — OnePlus 6T running Mobile NixOS + GNOME Shell Mobile. Built on
@@ -417,88 +363,32 @@
 
         # vista — 2019 16" MacBook Pro (MacBookPro16,1, Apple T2) repurposed as
         # an always-on headless server (lid shut, no GUI, ethernet, SSH-managed).
-        vista = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = specialArgs // {
-            hostName = "vista";
-          };
+        vista = mkNixos {
+          hostName = "vista";
           modules = [
             ./hosts/vista
             inputs.nixos-hardware.nixosModules.apple-t2
             inputs.disko.nixosModules.disko
-            inputs.sops-nix.nixosModules.sops
-            inputs.home-manager.nixosModules.home-manager
-            {
-              nixpkgs.overlays = [
-                inputs.nur.overlays.default
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "vista";
-              };
-              # Slim headless-server home profile — NOT the full ./home kitchen sink.
-              home-manager.users."${vars.user.name}" = import ./hosts/vista/home.nix;
-            }
+            sops
+            hm
           ];
+          overlays = [ inputs.nur.overlays.default ];
+          # Slim headless-server home profile — NOT the full ./home kitchen sink.
+          home = ./hosts/vista/home.nix;
         };
-
       };
 
       darwinConfigurations = {
-        swift = inputs.nix-darwin.lib.darwinSystem {
-          system = "aarch64-darwin";
-          specialArgs = specialArgs // {
-            hostName = "swift";
-          };
-          modules = [
-            ./hosts/swift
-            inputs.sops-nix.darwinModules.sops
-            inputs.nix-homebrew.darwinModules.nix-homebrew
-            inputs.home-manager.darwinModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "swift";
-              };
-              home-manager.users."${vars.user.name}" = import ./hosts/swift/home.nix;
-            }
-          ];
+        swift = mkDarwin {
+          hostName = "swift";
+          modules = [ ./hosts/swift ] ++ darwinModules;
+          home = ./hosts/swift/home.nix;
         };
 
-        mini = inputs.nix-darwin.lib.darwinSystem {
-          system = "aarch64-darwin";
-          specialArgs = specialArgs // {
-            hostName = "mini";
-          };
-          modules = [
-            ./hosts/mini
-            inputs.sops-nix.darwinModules.sops
-            inputs.nix-homebrew.darwinModules.nix-homebrew
-            inputs.home-manager.darwinModules.home-manager
-            {
-              nixpkgs.overlays = [
-                (import ./overlays { inherit inputs lib; }).modifications
-                (import ./overlays { inherit inputs lib; }).additions
-              ];
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "bkp";
-              home-manager.extraSpecialArgs = specialArgs // {
-                hostName = "mini";
-              };
-              home-manager.users."${vars.user.name}" = import ./hosts/mini/home.nix;
-            }
-          ];
+        mini = mkDarwin {
+          hostName = "mini";
+          modules = [ ./hosts/mini ] ++ darwinModules;
+          home = ./hosts/mini/home.nix;
         };
       };
     };
