@@ -22,11 +22,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nur = {
-      url = "github:nix-community/NUR";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     zen-browser = {
       url = "github:youwen5/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -266,7 +261,6 @@
         { services.windscribe.enable = true; }
       ];
       desktopOverlays = [
-        inputs.nur.overlays.default
         inputs.windscribe.overlays.default
         inputs.affinity-nix.overlays.default
       ];
@@ -372,7 +366,6 @@
             sops
             hm
           ];
-          overlays = [ inputs.nur.overlays.default ];
           # Slim headless-server home profile — NOT the full ./home kitchen sink.
           home = ./hosts/vista/home.nix;
         };

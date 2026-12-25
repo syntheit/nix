@@ -52,9 +52,6 @@
   # Nightly push of /var/lib/construct (DB via VACUUM INTO, blobs incremental) to harbor; restore notes in the module.
   services.constructBackup.push.enable = true;
 
-  # Override deprecated option set by nixos-avf module
-  services.resolved.settings.Resolve.DNSSEC = lib.mkForce "false";
-
   networking.hostName = "raven";
   system.stateVersion = "26.05";
 

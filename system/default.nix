@@ -219,7 +219,6 @@ in
         (
           !builtins.elem hostName [
             "vista"
-            "nuc"
           ]
         )
         [
