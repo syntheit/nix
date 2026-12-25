@@ -49,7 +49,10 @@ in
     };
 
     # ===== LINKDING =====
+    # Moved to the k3s cluster on 2026-12-25 (k8s/apps/linkding). Kept, not
+    # started: its data is the state at the move, for going back.
     linkding = {
+      autoStart = false;
       image = "sissbruecker/linkding:latest-plus";
       environmentFiles = [ config.sops.templates."linkding.env".path ];
       ports = [ "127.0.0.1:28793:9090" ];
