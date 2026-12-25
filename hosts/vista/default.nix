@@ -126,6 +126,8 @@
     enable = true;
     nodeIP = "100.96.21.56";
     serverAddr = "https://100.69.189.42:6443";
+    # 160 ms from the other two: leading from here slows every API call there.
+    yieldLeadershipTo = [ "100.69.189.42" "100.109.63.87" ];
   };
 
   # ── WireGuard link to conduit (fleet control-plane relay) ─────────────────

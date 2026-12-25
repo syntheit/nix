@@ -35,6 +35,52 @@ let
       exit 1
     fi
   '';
+
+  # etcd has no leader priority, so a far-away node has to hand leadership back.
+  # It only ever moves leadership, and keeps it when no preferred peer is fit.
+  yieldLeadership = pkgs.writeShellScript "etcd-yield-leadership" ''
+    set -u
+    tls=/var/lib/rancher/k3s/server/tls/etcd
+    local_ep=https://${cfg.nodeIP}:2379
+
+    etcdctl() {
+      ${pkgs.etcd}/bin/etcdctl --cacert="$tls/server-ca.crt" \
+        --cert="$tls/client.crt" --key="$tls/client.key" \
+        --dial-timeout=5s --command-timeout=5s "$@"
+    }
+    status() { etcdctl --endpoints="$1" endpoint status --write-out=fields 2>/dev/null; }
+    # Compared as text: member IDs exceed 2^53, so a JSON parser may round them.
+    field() {
+      ${pkgs.gawk}/bin/awk -v key="\"$2\"" '$1 == key { print $3; exit }' <<<"$1"
+    }
+
+    own=$(status "$local_ep") || exit 0
+    id=$(field "$own" MemberID)
+    [[ -n $id && $id == "$(field "$own" Leader)" ]] || exit 0
+
+    # The simple output prints IDs in hex, which is what move-leader takes.
+    members=$(etcdctl --endpoints="$local_ep" member list --write-out=simple) || exit 0
+
+    for peer in ${lib.escapeShellArgs cfg.yieldLeadershipTo}; do
+      target=$(${pkgs.gawk}/bin/awk -F', ' -v url="https://$peer:2380" \
+        '$2 == "started" && $4 == url && $6 == "false" { print $1; exit }' <<<"$members")
+      [[ -n $target ]] || continue
+
+      ep=https://$peer:2379
+      etcdctl --endpoints="$ep" endpoint health >/dev/null 2>&1 || continue
+      theirs=$(field "$(status "$ep")" RaftIndex)
+      # Read ours after theirs, so time spent on the peer cannot hide its lag.
+      mine=$(field "$(status "$local_ep")" RaftIndex)
+      [[ $theirs =~ ^[0-9]+$ && $mine =~ ^[0-9]+$ ]] || continue
+      ((mine - theirs <= 1000)) || continue
+
+      if etcdctl --endpoints="$local_ep" move-leader "$target" >/dev/null; then
+        echo "moved etcd leadership to $peer ($target)"
+        exit 0
+      fi
+    done
+    echo "leading etcd, no preferred peer can take over"
+  '';
 in
 {
   options.services.k3sCluster = {
@@ -50,6 +96,15 @@ in
       default = "";
       example = "https://100.64.0.1:6443";
       description = "Existing server to join. Empty means this node initializes the cluster.";
+    };
+
+    yieldLeadershipTo = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Tailscale IPv4 addresses of peers, most preferred first. When this node
+        becomes etcd leader it hands leadership to the first healthy one.
+      '';
     };
   };
 
@@ -88,6 +143,51 @@ in
         serviceConfig.ExecStartPre = [ "${waitForNodeIP}" ];
       };
     }
+
+    (lib.mkIf (cfg.yieldLeadershipTo != [ ]) {
+      # No ordering on k3s: the script does nothing while etcd is not answering.
+      systemd.services.etcd-yield-leadership = {
+        description = "Hand etcd leadership to a preferred peer";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${yieldLeadership}";
+          TimeoutStartSec = "1min";
+
+          # Root only to read the k3s certs, which it owns.
+          CapabilityBoundingSet = "";
+          NoNewPrivileges = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          RestrictNamespaces = true;
+          RestrictSUIDSGID = true;
+          RestrictRealtime = true;
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = [ "@system-service" ];
+          RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+          IPAddressDeny = "any";
+          IPAddressAllow = [ cfg.nodeIP ] ++ cfg.yieldLeadershipTo;
+        };
+      };
+
+      systemd.timers.etcd-yield-leadership = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "3min";
+          OnUnitActiveSec = "1min";
+          AccuracySec = "5s";
+        };
+      };
+    })
 
     # etcd and containerd churn must stay out of snapshots of the root
     # subvolume, which would pin it. tmpfiles runs before k3s both at boot and
