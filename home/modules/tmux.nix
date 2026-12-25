@@ -39,6 +39,11 @@
       set -g window-status-format "#[dim]#I:#W"
       set -g window-status-current-format "#I:#W"
 
+      # Tabs running Claude Code take the chat's name (its pane title, minus the
+      # status glyph); the rest keep tmux's default, the running command. A tab
+      # renamed by hand keeps that name (`set -wu automatic-rename` to undo).
+      set -g automatic-rename-format "#{?#{m:*claude*,#{pane_current_command}},#{=/30/…:#{s/^[^a-zA-Z0-9 ]* //:pane_title}},#{?pane_in_mode,[tmux],#{pane_current_command}}#{?pane_dead,[dead],}}"
+
       # Pane borders
       set -g pane-border-style "fg=brightblack"
       set -g pane-active-border-style "fg=blue"
