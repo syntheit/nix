@@ -62,11 +62,15 @@ In `infrastructure/configs/databases/`, all in namespace `databases`:
 2. A `DatabaseRole` with `spec.cluster.name: main`, `name`, `login: true` and
    `passwordSecret.name`.
 3. A `Database` with `spec.cluster.name: main`, `name`, `owner` and
-   `databaseReclaimPolicy: retain`.
+   `databaseReclaimPolicy: retain`, plus `template: template0`,
+   `encoding: UTF8`, `localeProvider: builtin`, `builtinLocale: C.UTF-8` and
+   `locale: C` (see `memos.yaml`).
 
-The app gets its own copy of the password in a Secret in its namespace. The
-cluster's default collation is `C`; for language-aware sorting set the locale
-fields on the `Database` (with `template: template0`) when creating it.
+Set those locale fields on every app database, because the cluster's default
+`C` locale makes case-insensitive search fold only ASCII; they cannot be changed
+later.
+
+The app gets its own copy of the password in a Secret in its namespace.
 
 See [declarative databases](https://cloudnative-pg.io/docs/1.31/declarative_database_management/)
 and [roles](https://cloudnative-pg.io/docs/1.31/declarative_role_management/).
@@ -108,8 +112,8 @@ from the app.
 ## Backups
 
 Two CronJobs in namespace `backups` run `pg_dump -Fc` for every database that
-is not a template and allows connections, so a new database is included by
-itself. They read from the replicas (`main-ro`).
+is not a template and allows connections, except `postgres` (CNPG closes it, and
+it holds no app data), so a new database is included by itself. They read from the replicas (`main-ro`).
 
 | Node | When | Folder | Off-site |
 |---|---|---|---|

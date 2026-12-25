@@ -53,8 +53,11 @@ dump_one() {
   prune "$dir/hourly" "$keep_hourly" && prune "$dir/daily" "$keep_daily"
 }
 
-databases=$(PGDATABASE=postgres psql -w -XAt -v ON_ERROR_STOP=1 -c \
-  "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY 1")
+# Listed through "app", CloudNativePG's default database, which any role can
+# connect to. "postgres" is left out: CNPG closes it and it holds no app data.
+# Nothing else is filtered, so a database that cannot be read fails the run.
+databases=$(PGDATABASE=app psql -w -XAt -v ON_ERROR_STOP=1 -c \
+  "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn AND datname <> 'postgres' ORDER BY 1")
 if [[ -z $databases ]]; then
   echo "the server listed no databases" >&2
   exit 1
