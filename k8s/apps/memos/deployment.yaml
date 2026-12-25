@@ -4,9 +4,8 @@ metadata:
   name: memos
   namespace: memos
 spec:
-  # 0 until the data has been moved from harbor's container into Postgres:
-  # started on an empty database, Memos lets the first visitor create the admin.
-  replicas: 0
+  # One copy only: Memos keeps caches and live updates per process.
+  replicas: 1
   # Never two copies at once: an upgrade migrates the database.
   strategy:
     type: Recreate

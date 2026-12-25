@@ -161,20 +161,17 @@ On the node that has the dump (here harbor, database `memos`):
 Then resume Flux, which scales the app back. After losing the whole cluster, let
 git create the roles and empty databases first, then restore into them.
 
-## Memos rollout
+## Memos
 
-State: deployed with `replicas: 0`. `notes.matv.io` is still served by harbor's
-container, which keeps its data in SQLite under `/arespool/appdata/memos`.
+`notes.matv.io` has run here since 2026-12-25. Everything is in the `memos`
+database, attachments included. Keep Memos' storage setting on "Database": the
+pod's data folder is an `emptyDir`, so local files are lost with the pod.
 
-Left to do, in this order:
-
-1. Stop harbor's container and move the data into the `memos` database.
-2. Make sure attachments are stored in the database, not as local files (Memos
-   stores them as local files by default). The pod's data folder is an
-   `emptyDir`: local files there are lost with the pod. Existing local files
-   have to be moved too, or the Deployment needs a real volume.
-3. Set `replicas: 1` in `apps/memos/deployment.yaml`.
-4. Point `notes.matv.io` at the tunnel above.
+The old container on harbor is stopped, and its SQLite data under
+`/arespool/appdata/memos` stays as it was at the move. A full copy and the
+migration script are in `/arespool/backups/pre-k3s-2026-12-24/`. Going back means
+starting `docker-memos` and pointing the DNS name at the `harbor` tunnel; notes
+written since the move would stay behind in Postgres.
 
 ## What is kept when something is removed
 
