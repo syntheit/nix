@@ -16,8 +16,5 @@
         ) (builtins.readDir path)
       )
     );
-
-  colors = import ./colors.nix { inherit lib; };
-  math = import ./math.nix;
 }
 
