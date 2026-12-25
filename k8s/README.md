@@ -113,6 +113,9 @@ been in place for 10 minutes, and the new primary is ready, on a schedulable
 node, streaming and less than 16 MB behind. The log says why it waited. It does
 not fail when it waits, and nothing alerts if it keeps waiting.
 
+So while any node is down it does nothing. If the primary is on vista then, and
+the outage will be long, move it by hand with `promote`.
+
 It also undoes a `promote` to vista by hand after 10 minutes. Turn it off first.
 
 Moving the primary drops every connection and stops writes for about 20 seconds.
