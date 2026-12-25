@@ -1,0 +1,124 @@
+# One agent per node keeps this node's copy of the documents right
+# (../../components/filesync). Originals and archive files are whatever the
+# database has a checksum for; thumbnails can be made again, so the newest wins.
+# Same image as the app, so every node has it already when the app has to move.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: files
+  namespace: paperless
+spec:
+  selector:
+    matchLabels:
+      app: paperless-files
+  template:
+    metadata:
+      labels:
+        app: paperless-files
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 315
+        runAsGroup: 315
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          image: ghcr.io/paperless-ngx/paperless-ngx@sha256:b3f480cc5a8beb3ad45cb484b7c606f93240ae58fbfaf4f609be1cfa248267e8 # 3.3.4
+          command: [python3, /app/filesync.py]
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: PORT
+              value: "8081"
+            - name: PEERS_HOST
+              value: files.paperless.svc
+            - name: MY_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: FOLDERS
+              value: originals,archive,thumbnails
+            - name: VERIFIED
+              value: originals,archive
+            - name: NEWEST
+              value: thumbnails
+            - name: IGNORE_DIFFERENT
+              value: ""
+            # A storage path puts documents in subfolders.
+            - name: RECURSIVE
+              value: "1"
+            - name: TRUTH_QUERY
+              value: >-
+                SELECT 'originals', filename, checksum FROM documents_document
+                WHERE filename IS NOT NULL
+                UNION ALL
+                SELECT 'archive', archive_filename, archive_checksum FROM documents_document
+                WHERE archive_filename IS NOT NULL AND archive_checksum IS NOT NULL
+            - name: PGHOST
+              value: main-rw.databases.svc
+            - name: PGDATABASE
+              value: paperless
+            - name: PGUSER
+              value: paperless
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-db
+                  key: PAPERLESS_DBPASS
+            - name: PGSSLMODE
+              value: require
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - name: files
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: files
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 5m
+              memory: 48Mi
+            # Includes file cache while copying and hashing.
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /data
+            - name: app
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: app
+          configMap:
+            name: filesync
+---
+# Headless: its DNS name lists every agent.
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+  namespace: paperless
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: paperless-files
+  ports:
+    - name: files
+      port: 8081
+      targetPort: files

@@ -1,0 +1,38 @@
+# Documents (originals, archive, thumbnails): one full copy per node, kept
+# alike by files.yaml. A hostPath volume without node affinity, as for
+# Linkding (see ../linkding/volume.yaml).
+# modules/k3s-server.nix creates the directory, owned by uid 315.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: paperless-files
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  capacity:
+    storage: 20Gi # not enforced
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: paperless
+    name: files
+  hostPath:
+    path: /var/lib/k3s-files/paperless
+    # Fail the mount rather than let kubelet make an empty root-owned one.
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: files
+  namespace: paperless
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: paperless-files
+  resources:
+    requests:
+      storage: 20Gi

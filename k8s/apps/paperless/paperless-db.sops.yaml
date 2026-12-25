@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: paperless-db
+    namespace: paperless
+type: Opaque
+stringData:
+    PAPERLESS_DBPASS: ENC[AES256_GCM,data:G8WsCpJbekvRVLiNS6bFZKY8/jdm6UKQTPTNSYdv1h4RhoKvIIebLw==,iv:N0OX2Uyiic44+0e82KBDA4fszEYDE6Gtvz/4MH8wq5k=,tag:0P0QS2Kj6WvPPYSezXKXnQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA1TStPdG5FNnViOHd0MUow
+            LzI4OW5Vby9ObUlHVTVHNFRmTGowclVyMlFrCitZS3dHQXMxSHRkd29UaC9VeDEr
+            dFY0YjVFc3F2aTEydkovVndaNyt3bHMKLS0tIHF3c3hiUk0wTkgyZm9qV0o0WTRS
+            cWlVSFRhQ2hjRnplMTd2YXN4VGRCWkEKQQhw5TCH/lQUjlFduWZnFQPe4rOn2YFM
+            bGF3k0yaPW6WqNkyvKQZXFdbV7heJA41fH2tjMSKuvJoe2T12wXdKg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age18fn3nghslw0jgfjvyl4nu6ywa2vw3cqcej5vsd2zm9zlhs4pz9us4p8lg8
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBkczdPZ0dEWEpkN21mRjEz
+            Mk1samRmQWc1R29UbHUzVXNELzdSLzZBTXdVCkN6Ykx1NkZMZmlRaFBDNk8rSHdY
+            SWZta3lzanEyTm00YmVhV1dOaHlyemsKLS0tIHlTL2dtMjRtT05VSkF6b3hlYTJy
+            L0ZYZ1dlZTNOakx2T3Mzb1pwd0RmVHMKGVDlVZ1zmbZv34pZpmr0AMrmqsVaQ4T/
+            U77jvBjZmCA1uCjxlrtzB8hYmRLrdpX51CCWpwg5yzPOFy1LOZnMwQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age179l0hwpm4h40raspjng5hscgfnl4ycng8sragp9kfsyu8ej849mqn4797w
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-25T15:37:24Z"
+    mac: ENC[AES256_GCM,data:YLMPspocEAxOQaRgGON/zPKGPJJ71+2sTkQ/EKr49Y+SmMR363zaJR7SiAtHWu/yrD+b6ogA7eiLcF9szln4itGU1PpuIm3IjyuFfndkgmoANAoGffUKJV4r7x6t4zEIZ60J3p9sjKJmmJTJ2pu7nUoecLFRqw8zyUWz9nZHHww=,iv:6ziZWJCh7RG67Ylur3mnrnLvI/LpD7kSRqen6nMg3Qg=,tag:6Hfs8JnJ8l3VygKE2whikg==,type:str]
+    version: 3.13.3

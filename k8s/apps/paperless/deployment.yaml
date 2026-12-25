@@ -1,0 +1,231 @@
+# Paperless-ngx (paperless.matv.io). See ../../README.md for the rollout state.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+  namespace: paperless
+spec:
+  # 0 until the data has moved. Never more than 1: two copies would run two
+  # schedulers and write documents on two nodes.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: paperless
+  template:
+    metadata:
+      labels:
+        app: paperless
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The uid NixOS gives paperless, so the files keep their owner. The image
+        # supports any uid: its init scripts skip what needs root.
+        runAsUser: 315
+        runAsGroup: 315
+        fsGroup: 315
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # vista is 160 ms from the database's usual home.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [bedrock, harbor]
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      initContainers:
+        # A node with a new disk has no files yet: wait for the sync.
+        # s6 also refuses a /run that another user owns, as an emptyDir's root
+        # is, so this makes a directory in one that the pod's uid owns.
+        - name: files-ready
+          image: &image ghcr.io/paperless-ngx/paperless-ngx@sha256:b3f480cc5a8beb3ad45cb484b7c606f93240ae58fbfaf4f609be1cfa248267e8 # 3.3.4
+          command:
+            - sh
+            - -c
+            - >-
+              test -e /files/.complete || { echo "this node's files are not complete yet"; exit 1; };
+              mkdir -p /files/originals /files/archive /files/thumbnails /scratch/run
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /files
+            - name: run
+              mountPath: /scratch
+        # Task queue and websocket messages. Nothing in it outlives the pod:
+        # the uploads it points at are in this pod's /tmp.
+        - name: redis
+          image: redis@sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d # 8-alpine
+          restartPolicy: Always
+          command: [redis-server, --bind, "127.0.0.1", --save, "", --appendonly, "no"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: redis
+              mountPath: /data
+      containers:
+        # Web server, worker and scheduler, run by the image's s6. It migrates
+        # the database and rebuilds the search index before they start.
+        - name: paperless
+          image: *image
+          env:
+            - name: PAPERLESS_URL
+              value: https://paperless.matv.io
+            - name: PAPERLESS_TIME_ZONE
+              value: America/New_York
+            - name: PAPERLESS_OCR_LANGUAGE
+              value: eng
+            - name: PAPERLESS_DBENGINE
+              value: postgresql
+            - name: PAPERLESS_DBHOST
+              value: main-rw.databases.svc
+            - name: PAPERLESS_DBNAME
+              value: paperless
+            - name: PAPERLESS_DBUSER
+              value: paperless
+            - name: PAPERLESS_DBSSLMODE
+              value: require
+            - name: PAPERLESS_DBPASS
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-db
+                  key: PAPERLESS_DBPASS
+            # Not in git until the cutover: the key of the old server, so that
+            # sessions and tokens stay valid.
+            - name: PAPERLESS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secret-key
+                  key: PAPERLESS_SECRET_KEY
+            - name: PAPERLESS_REDIS
+              value: redis://127.0.0.1:6379
+            # Nothing can put a file in the pod's consume folder.
+            - name: PAPERLESS_CONSUMER_DISABLE
+              value: "true"
+            - name: PAPERLESS_TASK_WORKERS
+              value: "1"
+            - name: PAPERLESS_THREADS_PER_WORKER
+              value: "2"
+            - name: PAPERLESS_WEBSERVER_WORKERS
+              value: "1"
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: S6_READ_ONLY_ROOT
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 8000
+          # Migrations and the index run before the port opens.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /accounts/login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: paperless.matv.io
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 768Mi
+            # OCR; the rest is file cache. See README.
+            limits:
+              memory: 2Gi
+          securityContext: *locked
+          volumeMounts:
+            # s6 runs its services from here.
+            - name: run
+              mountPath: /run
+              subPath: run
+            # Uploads wait here until they are processed, and OCR works here.
+            - name: tmp
+              mountPath: /tmp
+            # Search index, classifier model, logs: all made again.
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: media
+              mountPath: /usr/src/paperless/media
+            - name: files
+              mountPath: /usr/src/paperless/media/documents/originals
+              subPath: originals
+            - name: files
+              mountPath: /usr/src/paperless/media/documents/archive
+              subPath: archive
+            - name: files
+              mountPath: /usr/src/paperless/media/documents/thumbnails
+              subPath: thumbnails
+            - name: consume
+              mountPath: /usr/src/paperless/consume
+            - name: export
+              mountPath: /usr/src/paperless/export
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: run
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: data
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: media
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: consume
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: export
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: redis
+          emptyDir:
+            sizeLimit: 64Mi

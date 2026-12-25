@@ -13,6 +13,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
 - `apps/memos/`: Memos
 - `apps/linkding/`: Linkding
+- `apps/paperless/`: Paperless-ngx (not running yet, see below)
 - `components/filesync/`: the agent that keeps an app's files on every node
 - `apps/docmost/`: Docmost and its Redis
 - `apps/vaultwarden/`: Vaultwarden
@@ -141,8 +142,9 @@ A run fails if any database fails. **Nothing alerts on that.** Check with:
 Not covered:
 
 - Roles, passwords and database definitions. They come from git.
-- Anything that is not in Postgres, such as files in a volume. Linkding's
-  files have their own copy on each node, see [Linkding](#linkding).
+- Anything that is not in Postgres, such as files in a volume. Linkding's and
+  Paperless' files have their own copy on each node, see [Linkding](#linkding)
+  and [Paperless](#paperless).
 - A table with row-level security, or a large object, makes that database's dump
   fail: the `backup` role can only read (`pg_read_all_data`). An app that uses
   either needs this solved before it moves here.
@@ -291,6 +293,58 @@ updates over a websocket through the tunnel.
 
 Bitwarden clients keep an offline copy, so reading still works while the server
 is down. Saving does not.
+
+## Paperless
+
+`paperless.matv.io`, at 0 replicas until the data has moved. Redis, the web
+server, the task worker and the scheduler run in one pod. There is no consume
+folder (upload in the browser or the app), no Tika or Gotenberg (no Office
+files or e-mails), and no exporter.
+
+Everything but the documents is in the `paperless` database. The documents are
+files, and every node keeps a full copy in `/var/lib/k3s-files/paperless`. The
+database holds the checksum of every original and archive file, and that
+decides which copy is right:
+
+- An original or archive file that differs from the database is replaced by a
+  matching copy from any node. The old one is kept in `.replaced/`.
+- Thumbnails: the newest wins.
+- Nothing is deleted. A document removed for good (trash emptied) or renamed
+  leaves its old file on disk and in the off-site backup. The sanity checker
+  lists them as orphaned files. To remove one for good, delete it on all three nodes at once.
+- A node that dies suddenly takes with it the files written in the last 2
+  minutes or so (up to 6 for a re-OCR). The document is still listed. Its file
+  is "not found", or the old archive version, until the node is back. If it
+  never comes back, upload the document again (re-OCR remakes an archive file).
+- An upload being processed when the pod dies is lost, and its task stays
+  "started" in the task list. Upload it again.
+- Restoring an older database makes the agents put the older archive files back.
+  The newer ones move to `.replaced/`.
+- The search index is made again each time the pod starts.
+- The pod may use 2 GiB. OCR peaked near 0.9 GiB plus file cache in rehearsal;
+  if a task fails with `WorkerLostError`, it ran out. Keep `/tmp` on disk: on a
+  tmpfs, OCR's working files count as memory and 2 GiB is not enough.
+
+Check the copies (counts and checksums, no file names), and check the files
+against the database:
+
+    sudo k3s kubectl -n paperless get pods -l app=paperless-files -o wide
+    sudo k3s kubectl -n paperless exec <pod> -- python3 /app/filesync.py digest --content
+    sudo k3s kubectl -n paperless logs <pod> --tail 5
+    sudo k3s kubectl -n paperless exec deploy/paperless -c paperless -- \
+      python3 /usr/src/paperless/src/manage.py document_sanity_checker
+
+The sanity checker prints document titles. In the agents' log, `wanted` counts
+files that no node has with the right content, and `replaced` files that were
+put right. Nothing alerts on either.
+
+harbor's restic exclude list applies to these files too: with a storage path, a
+folder or file named like an excluded one (`cache`, `logs`, `metadata`,
+`*.log`, `*_backup_*`) would not go off-site.
+
+Restoring files means copying them into `originals/` or `archive/` under
+`/var/lib/k3s-files/paperless` on any one node, owned by 315:315; the others
+fetch them.
 
 ## What is kept when something is removed
 

@@ -11,6 +11,8 @@ resources:
   - docmost.yaml
   - vaultwarden-db-secret.sops.yaml
   - vaultwarden.yaml
+  - paperless-db-secret.sops.yaml
+  - paperless.yaml
   - backup-db-secret.sops.yaml
   - backup.yaml
   - app.yaml

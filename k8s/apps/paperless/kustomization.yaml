@@ -1,0 +1,24 @@
+# Paperless-ngx (paperless.matv.io). See ../../README.md for the rollout state.
+# No namespace or label transformers: they would edit the encrypted Secrets
+# after sops signed them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - paperless-db.sops.yaml
+  - volume.yaml
+  - files.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+components:
+  - ../../components/filesync
+# The component's ConfigMap has no namespace of its own.
+patches:
+  - target:
+      kind: ConfigMap
+      name: filesync
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: paperless
