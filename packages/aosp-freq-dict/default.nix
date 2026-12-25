@@ -32,7 +32,10 @@ stdenvNoCC.mkDerivation {
 
   # python3 ships the sqlite3 stdlib module, so convert.py / voseo.py run with no
   # extra deps; the sqlite CLI is available too if a build step ever needs it.
-  nativeBuildInputs = [ python3 sqlite ];
+  nativeBuildInputs = [
+    python3
+    sqlite
+  ];
 
   buildPhase = ''
     runHook preBuild
@@ -78,7 +81,10 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "AOSP-derived en_US + es frequency DBs (SQLite) with an Argentine voseo layer, for the phone keyboard spatial autocorrect engine";
-    license = [ lib.licenses.asl20 lib.licenses.cc-by-40 ];
+    license = [
+      lib.licenses.asl20
+      lib.licenses.cc-by-40
+    ];
     platforms = lib.platforms.linux;
   };
 }

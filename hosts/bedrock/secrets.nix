@@ -9,5 +9,7 @@
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
   # Foyer (server dashboard, api-only)
-  sops.secrets.foyer_jwt_secret = { owner = "foyer"; };
+  sops.secrets.foyer_jwt_secret = {
+    owner = "foyer";
+  };
 }

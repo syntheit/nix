@@ -35,7 +35,10 @@ let
     comment = "Sensor + keyring diagnostics";
     exec = "phone-check";
     icon = "utilities-system-monitor";
-    categories = [ "Utility" "System" ];
+    categories = [
+      "Utility"
+      "System"
+    ];
     startupWMClass = "io.matv.PhoneCheck";
   };
 in
@@ -44,8 +47,14 @@ stdenvNoCC.mkDerivation {
   version = "1.0";
   dontUnpack = true;
 
-  nativeBuildInputs = [ wrapGAppsHook4 gobject-introspection ];
-  buildInputs = [ gtk4 libadwaita ];
+  nativeBuildInputs = [
+    wrapGAppsHook4
+    gobject-introspection
+  ];
+  buildInputs = [
+    gtk4
+    libadwaita
+  ];
 
   installPhase = ''
     runHook preInstall

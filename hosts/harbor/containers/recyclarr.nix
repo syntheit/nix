@@ -18,11 +18,15 @@
 
   systemd.services.recyclarr-sync = {
     description = "Sync Sonarr/Radarr profiles with TRaSH Guides via Recyclarr";
-    after = [ "docker.service" "docker-sonarr.service" "docker-radarr.service" ];
+    after = [
+      "docker.service"
+      "docker-sonarr.service"
+      "docker-radarr.service"
+    ];
     wants = [ "docker.service" ];
     serviceConfig = {
       Type = "oneshot";
-      User = "root";   # needs to read the *arr config.xml files (root-readable)
+      User = "root"; # needs to read the *arr config.xml files (root-readable)
       ExecStart = pkgs.writeShellScript "recyclarr-sync" ''
         set -euo pipefail
 
@@ -52,7 +56,7 @@
     description = "Run Recyclarr nightly to keep profiles current with TRaSH Guides";
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = "*-*-* 04:30:00";   # 4:30 AM, after restic offsite
+      OnCalendar = "*-*-* 04:30:00"; # 4:30 AM, after restic offsite
       RandomizedDelaySec = "30min";
       Persistent = true;
     };

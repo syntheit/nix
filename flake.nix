@@ -200,8 +200,8 @@
       # These projects only ship on fajita and their source checkouts live on
       # Harbor.  Keeping them out of `inputs` means other hosts can update this
       # shared flake without requiring /home/matv/Projects to exist locally.
-      localFajitaProject = name: rev:
-        builtins.getFlake "git+file:///home/matv/Projects/${name}?rev=${rev}";
+      localFajitaProject =
+        name: rev: builtins.getFlake "git+file:///home/matv/Projects/${name}?rev=${rev}";
       specialArgs = {
         inherit inputs;
         inherit vars;
@@ -279,7 +279,12 @@
       nixosConfigurations = {
         mantle = mkNixos {
           hostName = "mantle";
-          modules = [ ./hosts/mantle sops hm ] ++ windscribe;
+          modules = [
+            ./hosts/mantle
+            sops
+            hm
+          ]
+          ++ windscribe;
           overlays = desktopOverlays;
           home = ./home;
         };
@@ -287,21 +292,33 @@
         # No sops: ledger has no secrets file.
         ledger = mkNixos {
           hostName = "ledger";
-          modules = [ ./hosts/ledger hm ] ++ windscribe;
+          modules = [
+            ./hosts/ledger
+            hm
+          ]
+          ++ windscribe;
           overlays = desktopOverlays;
           home = ./home;
         };
 
         harbor = mkNixos {
           hostName = "harbor";
-          modules = [ ./hosts/harbor sops hm ];
+          modules = [
+            ./hosts/harbor
+            sops
+            hm
+          ];
           user = "matv";
           home = ./hosts/harbor/home.nix;
         };
 
         conduit = mkNixos {
           hostName = "conduit";
-          modules = [ ./hosts/conduit sops hm ];
+          modules = [
+            ./hosts/conduit
+            sops
+            hm
+          ];
           user = "matv";
           home = ./hosts/conduit/home.nix;
         };
@@ -310,14 +327,23 @@
         # + disko. Shares hosts/conduit's RackNerd base (modules/racknerd-vps.nix).
         bedrock = mkNixos {
           hostName = "bedrock";
-          modules = [ ./hosts/bedrock inputs.disko.nixosModules.disko sops hm ];
+          modules = [
+            ./hosts/bedrock
+            inputs.disko.nixosModules.disko
+            sops
+            hm
+          ];
           user = "matv";
           home = ./hosts/bedrock/home.nix;
         };
 
         raven = mkHost nixpkgs.lib.nixosSystem "aarch64-linux" {
           hostName = "raven";
-          modules = [ ./hosts/raven sops hm ];
+          modules = [
+            ./hosts/raven
+            sops
+            hm
+          ];
           user = "droid";
           home = ./hosts/raven/home.nix;
         };

@@ -139,5 +139,8 @@ stdenv.mkDerivation {
     mkdir -p $out/lib
     cp libsquarecorners.dylib $out/lib/
   '';
-  meta.platforms = [ "aarch64-darwin" "x86_64-darwin" ];
+  meta.platforms = [
+    "aarch64-darwin"
+    "x86_64-darwin"
+  ];
 }

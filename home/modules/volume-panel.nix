@@ -42,7 +42,10 @@
   launchd.agents.volume-panel = {
     enable = true;
     config = {
-      ProgramArguments = [ "${pkgs.volume-panel}/bin/volume-panel" "daemon" ];
+      ProgramArguments = [
+        "${pkgs.volume-panel}/bin/volume-panel"
+        "daemon"
+      ];
       KeepAlive = true;
       RunAtLoad = true;
       EnvironmentVariables = {

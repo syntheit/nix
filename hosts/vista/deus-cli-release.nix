@@ -18,8 +18,9 @@ in
     group = "deus-release";
     home = "/var/empty";
     shell = "${pkgs.bash}/bin/bash";
-    openssh.authorizedKeys.keys = lib.optional (deusReleasePubkey != null)
-      ''restrict,command="${pkgs.rrsync}/bin/rrsync -wo -no-del -munge /var/lib/deus-cli-release" ${deusReleasePubkey}'';
+    openssh.authorizedKeys.keys =
+      lib.optional (deusReleasePubkey != null)
+        ''restrict,command="${pkgs.rrsync}/bin/rrsync -wo -no-del -munge /var/lib/deus-cli-release" ${deusReleasePubkey}'';
   };
 
   systemd.tmpfiles.rules = [

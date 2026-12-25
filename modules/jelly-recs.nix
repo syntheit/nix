@@ -159,7 +159,8 @@ in
 
         ReadWritePaths = [
           cfg.stateDir
-        ] ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
+        ]
+        ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
 
         SupplementaryGroups = lib.optional config.virtualisation.docker.enable "docker";
       };
@@ -198,7 +199,8 @@ in
 
         ReadWritePaths = [
           cfg.stateDir
-        ] ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
+        ]
+        ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
 
         SupplementaryGroups = lib.optional config.virtualisation.docker.enable "docker";
       };

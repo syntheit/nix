@@ -16,42 +16,42 @@ lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   home.file.".local/bin/toggle-dnd" = {
     executable = true;
     text = ''
-      #!/bin/bash
-      DB="$HOME/Library/DoNotDisturb/DB/Assertions.json"
-      ACTIVE=$(${pkgs.jq}/bin/jq '.data[0].storeAssertionRecords // [] | length' "$DB" 2>/dev/null)
+            #!/bin/bash
+            DB="$HOME/Library/DoNotDisturb/DB/Assertions.json"
+            ACTIVE=$(${pkgs.jq}/bin/jq '.data[0].storeAssertionRecords // [] | length' "$DB" 2>/dev/null)
 
-      if [ "$ACTIVE" -gt 0 ] 2>/dev/null; then
-        # DND is ON → disable
-        ${pkgs.python3}/bin/python3 -c "
-import json, time
-with open('$DB') as f: data = json.load(f)
-data['data'][0]['storeAssertionRecords'] = []
-data['header']['timestamp'] = time.time() - 978307200
-with open('$DB', 'w') as f: json.dump(data, f)
-"
-      else
-        # DND is OFF → enable
-        ${pkgs.python3}/bin/python3 -c "
-import json, uuid, time
-with open('$DB') as f: data = json.load(f)
-now = time.time() - 978307200
-data['data'][0]['storeAssertionRecords'] = [{
-    'assertionUUID': str(uuid.uuid4()).upper(),
-    'assertionSource': {'assertionClientIdentifier': 'com.apple.controlcenter.dnd'},
-    'assertionStartDateTimestamp': now,
-    'assertionDetails': {
-        'assertionDetailsIdentifier': 'com.apple.controlcenter.dnd',
-        'assertionDetailsModeIdentifier': 'com.apple.donotdisturb.mode.default',
-        'assertionDetailsReason': 'user-action'
-    }
-}]
-data['header']['timestamp'] = now
-with open('$DB', 'w') as f: json.dump(data, f)
-"
-      fi
+            if [ "$ACTIVE" -gt 0 ] 2>/dev/null; then
+              # DND is ON → disable
+              ${pkgs.python3}/bin/python3 -c "
+      import json, time
+      with open('$DB') as f: data = json.load(f)
+      data['data'][0]['storeAssertionRecords'] = []
+      data['header']['timestamp'] = time.time() - 978307200
+      with open('$DB', 'w') as f: json.dump(data, f)
+      "
+            else
+              # DND is OFF → enable
+              ${pkgs.python3}/bin/python3 -c "
+      import json, uuid, time
+      with open('$DB') as f: data = json.load(f)
+      now = time.time() - 978307200
+      data['data'][0]['storeAssertionRecords'] = [{
+          'assertionUUID': str(uuid.uuid4()).upper(),
+          'assertionSource': {'assertionClientIdentifier': 'com.apple.controlcenter.dnd'},
+          'assertionStartDateTimestamp': now,
+          'assertionDetails': {
+              'assertionDetailsIdentifier': 'com.apple.controlcenter.dnd',
+              'assertionDetailsModeIdentifier': 'com.apple.donotdisturb.mode.default',
+              'assertionDetailsReason': 'user-action'
+          }
+      }]
+      data['header']['timestamp'] = now
+      with open('$DB', 'w') as f: json.dump(data, f)
+      "
+            fi
 
-      /usr/bin/notifyutil -p com.apple.DoNotDisturb.stateChanged
-      sketchybar --trigger dnd_change
+            /usr/bin/notifyutil -p com.apple.DoNotDisturb.stateChanged
+            sketchybar --trigger dnd_change
     '';
   };
 
@@ -525,7 +525,6 @@ with open('$DB', 'w') as f: json.dump(data, f)
       fi
     '';
   };
-
 
   # DND Plugin — only shows icon when DND is active
   xdg.configFile."sketchybar/plugins/dnd.sh" = {

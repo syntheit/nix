@@ -25,4 +25,3 @@
 
   # Compose key on right Alt is configured in Hyprland (input.kb_options)
 }
-

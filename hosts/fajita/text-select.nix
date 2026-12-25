@@ -18,7 +18,7 @@
 { pkgs, ... }:
 {
   environment.systemPackages = [
-    (pkgs.callPackage ./textgrab-atspi { })              # AT-SPI exact-text backend
+    (pkgs.callPackage ./textgrab-atspi { }) # AT-SPI exact-text backend
     (pkgs.callPackage ../../packages/fajita-textgrab-ocr { }) # OCR fallback backend
     pkgs.ocrs # alternate on-device OCR engine — aarch64 only (x86 AVX-512 build bug)
   ];

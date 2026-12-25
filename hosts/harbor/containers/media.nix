@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   linuxserverEnv = {
@@ -71,7 +76,8 @@ in
       ];
       extraOptions = [
         "--device=nvidia.com/gpu=all"
-        "-v" "${pkgs.writeShellScript "jelly-recs-inject" ''
+        "-v"
+        "${pkgs.writeShellScript "jelly-recs-inject" ''
           #!/bin/bash
           # Patches Jellyfin's index.html to load our recs.js + recs.css from
           # /static/recs.{js,css} (proxied through Caddy to jelly-recs serve).
@@ -87,7 +93,8 @@ in
           sed -i 's|</body>|<link rel="stylesheet" href="/static/recs.css"><script src="/static/recs.js" defer></script></body>|' "$INDEX"
           echo "[jelly-recs] index.html patched"
         ''}:/custom-cont-init.d/jelly-recs-inject"
-        "-v" "${pkgs.writeShellScript "abyss-spotlight" ''
+        "-v"
+        "${pkgs.writeShellScript "abyss-spotlight" ''
           #!/bin/bash
           echo "[abyss] Installing Spotlight..."
           WEBDIR="/usr/share/jellyfin/web"
@@ -273,8 +280,11 @@ in
   # Wait for the mergerfs union mount before starting any media-touching
   # container. Without this, on boot the container can race the mount and
   # bind-mount an empty /media; everything silently breaks until restart.
-  systemd.services.docker-jellyfin.unitConfig.RequiresMountsFor    = [ "/media" ];
-  systemd.services.docker-qbittorrent.unitConfig.RequiresMountsFor = [ "/media" "/rhopool/media/downloads" ];
+  systemd.services.docker-jellyfin.unitConfig.RequiresMountsFor = [ "/media" ];
+  systemd.services.docker-qbittorrent.unitConfig.RequiresMountsFor = [
+    "/media"
+    "/rhopool/media/downloads"
+  ];
 
   # qbittorrentvpn's s6 supervisor exits with status 0 when its in-container
   # VPN healthcheck fails (e.g. transient WG handshake delay at boot). The
@@ -285,7 +295,13 @@ in
     Restart = lib.mkForce "always";
     RestartSec = 30;
   };
-  systemd.services.docker-sonarr.unitConfig.RequiresMountsFor      = [ "/media" "/rhopool/media/downloads" ];
-  systemd.services.docker-radarr.unitConfig.RequiresMountsFor      = [ "/media" "/rhopool/media/downloads" ];
-  systemd.services.docker-bazarr.unitConfig.RequiresMountsFor      = [ "/media" ];
+  systemd.services.docker-sonarr.unitConfig.RequiresMountsFor = [
+    "/media"
+    "/rhopool/media/downloads"
+  ];
+  systemd.services.docker-radarr.unitConfig.RequiresMountsFor = [
+    "/media"
+    "/rhopool/media/downloads"
+  ];
+  systemd.services.docker-bazarr.unitConfig.RequiresMountsFor = [ "/media" ];
 }

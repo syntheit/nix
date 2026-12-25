@@ -20,7 +20,12 @@
       }
     '';
     virtualHosts."vestal-site" = {
-      listen = [ { addr = "127.0.0.1"; port = 8099; } ];
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = 8099;
+        }
+      ];
       root = inputs.vestal.packages.${pkgs.stdenv.hostPlatform.system}.site;
       locations."/" = {
         index = "index.html";

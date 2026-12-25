@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 # =====================================================================
 # libvirt / QEMU / KVM — VM playground
@@ -47,7 +52,10 @@
 
   virtualisation.spiceUSBRedirection.enable = true;
 
-  users.users.matv.extraGroups = [ "libvirtd" "kvm" ];
+  users.users.matv.extraGroups = [
+    "libvirtd"
+    "kvm"
+  ];
 
   environment.systemPackages = with pkgs; [
     virt-manager
@@ -60,8 +68,8 @@
     virtio-win
     win-spice
     libguestfs
-    dnsmasq                          # required by libvirt's default NAT network for DHCP/DNS
-    autossh                          # used by turntable-tunnel.service
+    dnsmasq # required by libvirt's default NAT network for DHCP/DNS
+    autossh # used by turntable-tunnel.service
   ];
 
   # libvirt-dbus — required by cockpit-machines (its manifest checks for
@@ -75,14 +83,20 @@
   users.users.libvirtdbus = {
     isSystemUser = true;
     group = "libvirtdbus";
-    extraGroups = [ "qemu-libvirtd" "libvirtd" ];
+    extraGroups = [
+      "qemu-libvirtd"
+      "libvirtd"
+    ];
     description = "libvirt-dbus service account";
   };
   users.groups.libvirtdbus = { };
 
   systemd.services.libvirt-dbus = {
     description = "Libvirt DBus Service";
-    after = [ "libvirtd.service" "dbus.service" ];
+    after = [
+      "libvirtd.service"
+      "dbus.service"
+    ];
     wants = [ "libvirtd.service" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
@@ -107,11 +121,11 @@
   # (firewall not opened; reachable on harbor:9099 via tailscale0).
   services.cockpit = {
     enable = true;
-    port = 9099;                   # 9090 = Prometheus, 9091 = docker-proxy, 9100 = node_exporter
+    port = 9099; # 9090 = Prometheus, 9091 = docker-proxy, 9100 = node_exporter
     openFirewall = false;
     plugins = [ pkgs.cockpit-machines ];
     settings.WebService = {
-      AllowUnencrypted = true;     # plain HTTP over Tailscale (encrypted by WG)
+      AllowUnencrypted = true; # plain HTTP over Tailscale (encrypted by WG)
       Origins = lib.mkForce "https://localhost:9099 http://localhost:9099 https://harbor:9099 http://harbor:9099 https://harbor.lan:9099 http://harbor.lan:9099";
     };
   };
@@ -134,30 +148,37 @@
     after = [ "libvirtd.service" ];
     requires = [ "libvirtd.service" ];
     wantedBy = [ "multi-user.target" ];
-    unitConfig.RequiresMountsFor = [ "/micron01" "/platapool" ];
+    unitConfig.RequiresMountsFor = [
+      "/micron01"
+      "/platapool"
+    ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
     };
-    script = let virsh = "${pkgs.libvirt}/bin/virsh"; in ''
-      define_pool() {
-        local name=$1
-        local path=$2
-        if ! ${virsh} pool-info "$name" >/dev/null 2>&1; then
-          ${virsh} pool-define-as --name "$name" --type dir --target "$path"
-          ${virsh} pool-build "$name" || true
-          ${virsh} pool-autostart "$name"
-          ${virsh} pool-start "$name" || true
-        fi
-      }
-      define_pool disks     /micron01/vms/disks
-      define_pool templates /platapool/vms/templates
-      define_pool isos      /platapool/vms/isos
+    script =
+      let
+        virsh = "${pkgs.libvirt}/bin/virsh";
+      in
+      ''
+        define_pool() {
+          local name=$1
+          local path=$2
+          if ! ${virsh} pool-info "$name" >/dev/null 2>&1; then
+            ${virsh} pool-define-as --name "$name" --type dir --target "$path"
+            ${virsh} pool-build "$name" || true
+            ${virsh} pool-autostart "$name"
+            ${virsh} pool-start "$name" || true
+          fi
+        }
+        define_pool disks     /micron01/vms/disks
+        define_pool templates /platapool/vms/templates
+        define_pool isos      /platapool/vms/isos
 
-      # Ensure the built-in NAT network 'default' is autostarted + running.
-      ${virsh} net-autostart default 2>/dev/null || true
-      ${virsh} net-start default 2>/dev/null || true
-    '';
+        # Ensure the built-in NAT network 'default' is autostarted + running.
+        ${virsh} net-autostart default 2>/dev/null || true
+        ${virsh} net-start default 2>/dev/null || true
+      '';
   };
 
   # SPICE/VNC bind to 127.0.0.1 by default. Remote clients reach them via

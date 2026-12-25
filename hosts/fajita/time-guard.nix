@@ -20,7 +20,10 @@
       Type = "oneshot";
       RemainAfterExit = true;
     };
-    path = [ pkgs.coreutils pkgs.systemd ];
+    path = [
+      pkgs.coreutils
+      pkgs.systemd
+    ];
     script = ''
       clock=/var/lib/systemd/timesync/clock
       earliest=1735689600 # 2025-01-01T00:00:00Z

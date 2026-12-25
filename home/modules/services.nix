@@ -5,7 +5,11 @@
   # NetworkManager uses the secret service component to store WiFi passwords
   services.gnome-keyring = {
     enable = true;
-    components = [ "secrets" "ssh" "pkcs11" ];
+    components = [
+      "secrets"
+      "ssh"
+      "pkcs11"
+    ];
   };
 
   # Ensure gnome-keyring starts early so NetworkManager can access WiFi passwords

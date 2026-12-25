@@ -1,4 +1,9 @@
-{ pkgs, inputs, hostName, ... }:
+{
+  pkgs,
+  inputs,
+  hostName,
+  ...
+}:
 
 {
   # Prisma engines - use nixpkgs engines system-wide instead of per-project flakes
@@ -135,11 +140,14 @@
     # The flake's passthru still says `ffmpegSupport`, but nixpkgs' wrapFirefox
     # now reads `withFFmpeg`, so the stock package ships without libavcodec and
     # H.264/AAC media (Instagram, many news sites) silently fails to play.
-    (pkgs.wrapFirefox
-      (inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.zen-browser-unwrapped.overrideAttrs (old: {
-        passthru = old.passthru // { withFFmpeg = true; };
-      }))
-      { pname = "zen-browser"; })
+    (pkgs.wrapFirefox (
+      inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.zen-browser-unwrapped.overrideAttrs
+        (old: {
+          passthru = old.passthru // {
+            withFFmpeg = true;
+          };
+        })
+    ) { pname = "zen-browser"; })
     signal-desktop
     telegram-desktop
     slack

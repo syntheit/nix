@@ -37,7 +37,7 @@ in
   # key set in modules/darwin/common.nix. Rotating the builder key means
   # updating this line and mac_builder_ssh_key in secrets/{harbor,vista,raven}.yaml.
   users.users.${vars.user.name}.openssh.authorizedKeys.keys = [
-    ''restrict,port-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBTH8l3CLJK5SxnTBUYxZsWpA85+L7J3pqti8ZBQyarX builder@localhost''
+    "restrict,port-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBTH8l3CLJK5SxnTBUYxZsWpA85+L7J3pqti8ZBQyarX builder@localhost"
     # swift's nix-daemon sends its aarch64-darwin builds to this Mac's own
     # nix-daemon (hosts/swift/mini-builder.nix). The key can do nothing but
     # speak the Nix daemon protocol: no shell, no forwarding.

@@ -10,7 +10,10 @@
   launchd.agents.eq = {
     enable = true;
     config = {
-      ProgramArguments = [ "${pkgs.eq}/bin/eq" "daemon" ];
+      ProgramArguments = [
+        "${pkgs.eq}/bin/eq"
+        "daemon"
+      ];
       KeepAlive = true;
       RunAtLoad = true;
       EnvironmentVariables = {

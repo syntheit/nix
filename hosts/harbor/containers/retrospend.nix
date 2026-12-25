@@ -10,7 +10,10 @@
       volumes = [
         "retrospend_uploads:/data/uploads"
       ];
-      dependsOn = [ "retrospend_postgres" "retrospend_sidecar" ];
+      dependsOn = [
+        "retrospend_postgres"
+        "retrospend_sidecar"
+      ];
       extraOptions = [ "--network=retrospend_default" ];
 
     };

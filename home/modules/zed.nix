@@ -32,7 +32,10 @@
     userSettings = {
       languages = {
         Nix = {
-          language_servers = [ "nil" "!nixd" ];
+          language_servers = [
+            "nil"
+            "!nixd"
+          ];
           formatter = {
             external = {
               command = "nixfmt";

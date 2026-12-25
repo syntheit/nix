@@ -41,7 +41,12 @@
 # run at all, so one is generated on first boot and kept local to
 # conduit; its public half lives at signingKeyDir/signing-key.pub if a
 # trusted-key push is ever wanted later.
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   cachePort = 7080; # harmonia binary-cache HTTP API
@@ -108,7 +113,12 @@ in
     description = "Archive malli-nix's flake inputs into the local store + publish manifest";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    path = [ pkgs.git config.nix.package pkgs.jq pkgs.coreutils ];
+    path = [
+      pkgs.git
+      config.nix.package
+      pkgs.jq
+      pkgs.coreutils
+    ];
     # The system user's home is /var/empty (unwritable), but nix's git
     # fetcher + flake eval need a writable $HOME/.cache/nix. Point HOME +
     # XDG_CACHE_HOME at the (user-owned) state dir.
@@ -230,5 +240,8 @@ in
   # host firewall (default.nix) only trusts wg0 + tailscale0 — these
   # ports are not internet-exposed. Matches the existing pattern right
   # below for the git-mirror/deus-server ports.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cachePort manifestPort ];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
+    cachePort
+    manifestPort
+  ];
 }

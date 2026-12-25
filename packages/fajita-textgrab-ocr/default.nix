@@ -3,9 +3,21 @@
 # private eng+spa tesseract5 build is on PATH with TESSDATA_PREFIX set at
 # runtime — the shell's text-select gesture pipes a screenshot in and reads
 # the JSON back.
-{ writers, python3Packages, tesseract5, makeWrapper, lib, symlinkJoin }:
+{
+  writers,
+  python3Packages,
+  tesseract5,
+  makeWrapper,
+  lib,
+  symlinkJoin,
+}:
 let
-  tesseract = tesseract5.override { enableLanguages = [ "eng" "spa" ]; };
+  tesseract = tesseract5.override {
+    enableLanguages = [
+      "eng"
+      "spa"
+    ];
+  };
   raw = writers.writePython3Bin "fajita-textgrab-ocr-unwrapped" {
     libraries = [ python3Packages.pillow ];
     flakeIgnore = [

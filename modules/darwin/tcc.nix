@@ -122,7 +122,9 @@ in
       echo "warning: SIP is enabled, skipped TCC.db grants; run 'darwin-rebuild switch' again after csrutil disable" >&2
     fi
     ${lib.optionalString (screenCaptureExecs != [ ]) ''
-      sudo -u ${vars.user.name} ${approveScreenCapture} ${lib.concatMapStringsSep " " (e: ''"${e}"'') screenCaptureExecs} \
+      sudo -u ${vars.user.name} ${approveScreenCapture} ${
+        lib.concatMapStringsSep " " (e: ''"${e}"'') screenCaptureExecs
+      } \
         || echo "warning: could not update the screen capture approvals" >&2
     ''}
   '';

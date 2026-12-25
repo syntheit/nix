@@ -10,8 +10,8 @@
 {
   imports = [
     inputs.nix-index-database.homeModules.nix-index
-    inputs.stylix.homeModules.stylix  # Load Stylix library
-    ./modules/stylix.nix              # Load Stylix configuration
+    inputs.stylix.homeModules.stylix # Load Stylix library
+    ./modules/stylix.nix # Load Stylix configuration
     ./modules/ssh.nix
     ./modules/tmux.nix
     ./modules/git.nix

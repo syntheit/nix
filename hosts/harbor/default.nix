@@ -51,39 +51,94 @@
     exclude = [ "immich_postgres" ];
 
     containers = {
-      jellyfin = { policy = "manual"; };
+      jellyfin = {
+        policy = "manual";
+      };
 
       # Containers with database backup associations.
       # retrospend is deployed via local builds (not the registry), so Argus must
       # NOT auto-update it — pulling the stale registry :latest downgrades it below
       # the migrated DB schema and breaks the app. "manual" keeps backups, no pulls.
-      retrospend = { policy = "manual"; backups = [ "retrospend" ]; };
-      retrospend_sidecar = { policy = "manual"; backups = [ "retrospend" ]; };
-      retrospend_postgres = { policy = "manual"; backups = [ "retrospend" ]; };
-      retrospend_dev = { policy = "manual"; };
-      retrospend_dev_postgres = { policy = "manual"; };
-      retrospend_dev_sidecar = { policy = "manual"; };
-      immich_server = { backups = [ "immich" ]; };
-      immich_machine_learning = { backups = [ "immich" ]; };
-      docmost = { backups = [ "docmost" ]; };
-      docmost_postgres = { backups = [ "docmost" ]; };
-      pelican_panel = { backups = [ "pelican" ]; };
-      pelican_db = { backups = [ "pelican" ]; };
-      seafile = { backups = [ "seafile" ]; };
-      seafile_db = { backups = [ "seafile" ]; };
+      retrospend = {
+        policy = "manual";
+        backups = [ "retrospend" ];
+      };
+      retrospend_sidecar = {
+        policy = "manual";
+        backups = [ "retrospend" ];
+      };
+      retrospend_postgres = {
+        policy = "manual";
+        backups = [ "retrospend" ];
+      };
+      retrospend_dev = {
+        policy = "manual";
+      };
+      retrospend_dev_postgres = {
+        policy = "manual";
+      };
+      retrospend_dev_sidecar = {
+        policy = "manual";
+      };
+      immich_server = {
+        backups = [ "immich" ];
+      };
+      immich_machine_learning = {
+        backups = [ "immich" ];
+      };
+      docmost = {
+        backups = [ "docmost" ];
+      };
+      docmost_postgres = {
+        backups = [ "docmost" ];
+      };
+      pelican_panel = {
+        backups = [ "pelican" ];
+      };
+      pelican_db = {
+        backups = [ "pelican" ];
+      };
+      seafile = {
+        backups = [ "seafile" ];
+      };
+      seafile_db = {
+        backups = [ "seafile" ];
+      };
     };
 
     # Version-coupled stacks that must update together (stop all → pull → start all).
     groups = {
-      immich.members = [ "immich_server" "immich_machine_learning" ];
+      immich.members = [
+        "immich_server"
+        "immich_machine_learning"
+      ];
     };
 
     backups = {
-      retrospend = { type = "postgres"; container = "retrospend_postgres"; database = "retrospend"; };
-      docmost = { type = "postgres"; container = "docmost_postgres"; database = "docmost"; user = "docmost"; };
-      pelican = { type = "mariadb"; container = "pelican_db"; };
-      immich = { type = "postgres"; container = "immich_postgres"; database = "immich"; };
-      seafile = { type = "mariadb"; container = "seafile_db"; };
+      retrospend = {
+        type = "postgres";
+        container = "retrospend_postgres";
+        database = "retrospend";
+      };
+      docmost = {
+        type = "postgres";
+        container = "docmost_postgres";
+        database = "docmost";
+        user = "docmost";
+      };
+      pelican = {
+        type = "mariadb";
+        container = "pelican_db";
+      };
+      immich = {
+        type = "postgres";
+        container = "immich_postgres";
+        database = "immich";
+      };
+      seafile = {
+        type = "mariadb";
+        container = "seafile_db";
+      };
     };
   };
 
@@ -166,7 +221,10 @@
       enable = true;
       interval = "4h";
     };
-    pingAllowlist = [ "10.100.0.1" "conduit" ];
+    pingAllowlist = [
+      "10.100.0.1"
+      "conduit"
+    ];
     gatusURL = "http://10.100.0.1:3001"; # Gatus runs on conduit, reachable via WireGuard
   };
 
@@ -186,7 +244,10 @@
     nftables.flushRuleset = false;
     firewall = {
       enable = true;
-      trustedInterfaces = [ "tailscale0" "wg0" ];
+      trustedInterfaces = [
+        "tailscale0"
+        "wg0"
+      ];
       extraInputRules = ''
         ip saddr 172.31.0.0/16 tcp dport {2283,8096} accept
       '';
@@ -199,12 +260,14 @@
     # wg0 addresses through wg0 and got ENOKEY (~2,000 log lines).
     address = [ "10.100.0.2/32" ];
     privateKeyFile = config.sops.secrets.wg_conduit_private_key.path;
-    peers = [{
-      publicKey = "bhXOmLJsZDR0ZeF/Wnzt116Jw0tHzbfhoe2kG2+ZDAw=";
-      endpoint = "192.3.203.146:51820";
-      allowedIPs = [ "10.100.0.1/32" ];
-      persistentKeepalive = 25;
-    }];
+    peers = [
+      {
+        publicKey = "bhXOmLJsZDR0ZeF/Wnzt116Jw0tHzbfhoe2kG2+ZDAw=";
+        endpoint = "192.3.203.146:51820";
+        allowedIPs = [ "10.100.0.1/32" ];
+        persistentKeepalive = 25;
+      }
+    ];
   };
 
   # NextDNS — ID loaded from sops secret at runtime, stamped into a resolved

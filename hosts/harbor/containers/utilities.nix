@@ -135,7 +135,10 @@ in
       volumes = [
         "/arespool/appdata/karakeep:/data"
       ];
-      dependsOn = [ "karakeep_meilisearch" "karakeep_chrome" ];
+      dependsOn = [
+        "karakeep_meilisearch"
+        "karakeep_chrome"
+      ];
       extraOptions = [ "--network=karakeep_default" ];
 
     };
@@ -144,7 +147,9 @@ in
       # start with MEILI_UPGRADE_DB=true.
       image = "getmeili/meilisearch:v1.55.0";
       environmentFiles = [ config.sops.templates."karakeep-meilisearch.env".path ];
-      environment = { MEILI_NO_ANALYTICS = "true"; };
+      environment = {
+        MEILI_NO_ANALYTICS = "true";
+      };
       volumes = [
         "karakeep_meilisearch_data:/meili_data"
       ];
@@ -154,8 +159,17 @@ in
     karakeep_chrome = {
       # The image's entrypoint sets the remote-debugging flags itself; don't add them.
       image = "ghcr.io/karakeep-app/karakeep-chrome:release";
-      cmd = [ "--disable-gpu" "--disable-dev-shm-usage" "--hide-scrollbars" "--disable-blink-features=AutomationControlled" "--window-size=1440,900" ];
-      extraOptions = [ "--network=karakeep_default" "--init" ];
+      cmd = [
+        "--disable-gpu"
+        "--disable-dev-shm-usage"
+        "--hide-scrollbars"
+        "--disable-blink-features=AutomationControlled"
+        "--window-size=1440,900"
+      ];
+      extraOptions = [
+        "--network=karakeep_default"
+        "--init"
+      ];
 
     };
 
@@ -167,7 +181,10 @@ in
       volumes = [
         "/arespool/appdata/docmost/storage:/app/data/storage"
       ];
-      dependsOn = [ "docmost_postgres" "docmost_redis" ];
+      dependsOn = [
+        "docmost_postgres"
+        "docmost_redis"
+      ];
       extraOptions = [ "--network=docmost_default" ];
 
     };
@@ -182,7 +199,11 @@ in
     };
     docmost_redis = {
       image = "redis:7-alpine";
-      cmd = [ "redis-server" "--appendonly" "yes" ];
+      cmd = [
+        "redis-server"
+        "--appendonly"
+        "yes"
+      ];
       volumes = [
         "docmost_redis_data:/data"
       ];

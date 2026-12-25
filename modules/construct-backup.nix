@@ -21,7 +21,12 @@
 #   4. raven:   sudo systemctl start construct-life
 #   fdroid/ is not backed up here: harbor builds the repo (and holds its signing key) and re-publishes it with
 #   construct-android-release.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.constructBackup;
@@ -45,7 +50,12 @@ let
 
   pushScript = pkgs.writeShellApplication {
     name = "construct-backup";
-    runtimeInputs = [ pkgs.sqlite pkgs.rsync pkgs.openssh pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.sqlite
+      pkgs.rsync
+      pkgs.openssh
+      pkgs.coreutils
+    ];
     text = ''
       src=${push.stateDir}
       stage="$STATE_DIRECTORY"
@@ -147,7 +157,10 @@ in
 
       systemd.services.construct-backup = {
         description = "Push construct's data to ${push.host}";
-        after = [ "network-online.target" "tailscaled.service" ];
+        after = [
+          "network-online.target"
+          "tailscaled.service"
+        ];
         wants = [ "network-online.target" ];
         onFailure = [ "construct-backup-notify.service" ];
         serviceConfig = {
@@ -193,8 +206,9 @@ in
     })
 
     (lib.mkIf recv.enable {
-      warnings = lib.optional (recv.authorizedKey == null)
-        "services.constructBackup.receive.authorizedKey is unset: raven's nightly construct backup can't log in yet.";
+      warnings =
+        lib.optional (recv.authorizedKey == null)
+          "services.constructBackup.receive.authorizedKey is unset: raven's nightly construct backup can't log in yet.";
 
       users.groups.construct-backup = { };
       users.users.construct-backup = {
@@ -202,8 +216,9 @@ in
         group = "construct-backup";
         home = "/var/empty";
         shell = "${pkgs.bash}/bin/bash"; # rrsync needs a login shell to exec the forced command
-        openssh.authorizedKeys.keys = lib.optional (recv.authorizedKey != null)
-          ''restrict,command="${pkgs.rrsync}/bin/rrsync -wo -munge ${recv.dir}" ${recv.authorizedKey}'';
+        openssh.authorizedKeys.keys = lib.optional (
+          recv.authorizedKey != null
+        ) ''restrict,command="${pkgs.rrsync}/bin/rrsync -wo -munge ${recv.dir}" ${recv.authorizedKey}'';
       };
 
       # Group users: matv reads the mirror for restores without sudo.
@@ -215,7 +230,10 @@ in
       # Catches what raven can't report itself: raven down, timer not firing, tailnet broken for days.
       systemd.services.construct-backup-check = {
         description = "Alert if the construct backup mirror is stale";
-        path = [ pkgs.coreutils pkgs.findutils ];
+        path = [
+          pkgs.coreutils
+          pkgs.findutils
+        ];
         serviceConfig = {
           Type = "oneshot";
           User = "construct-backup";

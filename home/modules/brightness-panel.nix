@@ -84,7 +84,10 @@
   launchd.agents.brightness-panel = {
     enable = true;
     config = {
-      ProgramArguments = [ "${pkgs.brightness-panel}/bin/brightness-panel" "daemon" ];
+      ProgramArguments = [
+        "${pkgs.brightness-panel}/bin/brightness-panel"
+        "daemon"
+      ];
       KeepAlive = true;
       RunAtLoad = true;
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/brightness-panel.log";

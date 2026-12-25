@@ -8,14 +8,16 @@
 { pkgs, ... }:
 
 let
-  zotConfig = pkgs.writeText "zot-config.json" (builtins.toJSON {
-    storage.rootDirectory = "/var/lib/registry";
-    http = {
-      address = "0.0.0.0";
-      port = "5000";
-    };
-    log.level = "info";
-  });
+  zotConfig = pkgs.writeText "zot-config.json" (
+    builtins.toJSON {
+      storage.rootDirectory = "/var/lib/registry";
+      http = {
+        address = "0.0.0.0";
+        port = "5000";
+      };
+      log.level = "info";
+    }
+  );
 in
 {
   systemd.tmpfiles.rules = [

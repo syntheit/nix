@@ -30,36 +30,69 @@
   # will silently fail (the file is a symlink into /nix/store, read-only);
   # change here and rebuild instead.
   home.file.".config/karabiner/karabiner.json".source =
-    (pkgs.formats.json { }).generate "karabiner.json" {
-      profiles = [{
-        name = "Default profile";
-        selected = true;
-        virtual_hid_keyboard.keyboard_type_v2 = "ansi";
-        complex_modifications.rules = [
+    (pkgs.formats.json { }).generate "karabiner.json"
+      {
+        profiles = [
           {
-            description = "Keychron Q1 Pro Mac-mode F-row → raw F1–F6";
-            manipulators = [
-              { type = "basic"; from.consumer_key_code = "display_brightness_decrement"; to = [{ key_code = "f1"; }]; }
-              { type = "basic"; from.consumer_key_code = "display_brightness_increment"; to = [{ key_code = "f2"; }]; }
-              { type = "basic"; from.apple_vendor_keyboard_key_code = "mission_control"; to = [{ key_code = "f3"; }]; }
-              { type = "basic"; from.apple_vendor_keyboard_key_code = "launchpad"; to = [{ key_code = "f4"; }]; }
-              { type = "basic"; from.apple_vendor_keyboard_key_code = "spotlight"; to = [{ key_code = "f4"; }]; }
-              { type = "basic"; from.apple_vendor_keyboard_key_code = "dictation"; to = [{ key_code = "f5"; }]; }
-              { type = "basic"; from.apple_vendor_keyboard_key_code = "do_not_disturb"; to = [{ key_code = "f6"; }]; }
+            name = "Default profile";
+            selected = true;
+            virtual_hid_keyboard.keyboard_type_v2 = "ansi";
+            complex_modifications.rules = [
+              {
+                description = "Keychron Q1 Pro Mac-mode F-row → raw F1–F6";
+                manipulators = [
+                  {
+                    type = "basic";
+                    from.consumer_key_code = "display_brightness_decrement";
+                    to = [ { key_code = "f1"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.consumer_key_code = "display_brightness_increment";
+                    to = [ { key_code = "f2"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.apple_vendor_keyboard_key_code = "mission_control";
+                    to = [ { key_code = "f3"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.apple_vendor_keyboard_key_code = "launchpad";
+                    to = [ { key_code = "f4"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.apple_vendor_keyboard_key_code = "spotlight";
+                    to = [ { key_code = "f4"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.apple_vendor_keyboard_key_code = "dictation";
+                    to = [ { key_code = "f5"; } ];
+                  }
+                  {
+                    type = "basic";
+                    from.apple_vendor_keyboard_key_code = "do_not_disturb";
+                    to = [ { key_code = "f6"; } ];
+                  }
+                ];
+              }
+              {
+                description = "caps_lock → fn (so skhd can see the fn modifier)";
+                manipulators = [
+                  {
+                    type = "basic";
+                    from = {
+                      key_code = "caps_lock";
+                      modifiers.optional = [ "any" ];
+                    };
+                    to = [ { key_code = "fn"; } ];
+                  }
+                ];
+              }
             ];
           }
-          {
-            description = "caps_lock → fn (so skhd can see the fn modifier)";
-            manipulators = [{
-              type = "basic";
-              from = {
-                key_code = "caps_lock";
-                modifiers.optional = [ "any" ];
-              };
-              to = [{ key_code = "fn"; }];
-            }];
-          }
         ];
-      }];
-    };
+      };
 }

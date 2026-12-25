@@ -6,7 +6,13 @@
   systemd.services.wg0-watchdog = {
     description = "Rebind wg0 when the conduit handshake goes stale";
     after = [ "wg-quick-wg0.service" ];
-    path = with pkgs; [ wireguard-tools coreutils gawk iputils systemd ];
+    path = with pkgs; [
+      wireguard-tools
+      coreutils
+      gawk
+      iputils
+      systemd
+    ];
     serviceConfig.Type = "oneshot";
     script = ''
       peer=bhXOmLJsZDR0ZeF/Wnzt116Jw0tHzbfhoe2kG2+ZDAw=   # conduit (public key)
@@ -31,6 +37,10 @@
   };
   systemd.timers.wg0-watchdog = {
     wantedBy = [ "timers.target" ];
-    timerConfig = { OnBootSec = "5min"; OnUnitActiveSec = "60s"; AccuracySec = "10s"; };
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "60s";
+      AccuracySec = "10s";
+    };
   };
 }

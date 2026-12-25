@@ -8,7 +8,12 @@
 # and keeps Android userspace ticking whenever the session is up. Stopping the
 # session returns the phone to its baseline idle-mA. The §8 A/B is an idle-draw
 # delta, not a suspend-ability test.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # REQUIRED pkg: waydroid-nftables (not waydroid). The kernel is 6.16.7 and
@@ -38,78 +43,82 @@ in
 {
   # System packages: adb (for split APK install) + waydroid-launch wrapper +
   # declarative .desktop files for the Waydroid apps (GNOME app grid entries).
-  environment.systemPackages = let
-    mkWaydroidDesktop = pkg: name: icon: pkgs.writeTextFile {
-      name = "waydroid-${pkg}.desktop";
-      destination = "/share/applications/waydroid.${pkg}.desktop";
-      text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=${name}
-        Exec=waydroid-launch ${pkg}
-        Icon=${icon}
-        Terminal=false
-        Categories=Network;InstantMessaging;
-        X-Purism-FormFactor=Mobile;
-        NoDisplay=false
-      '';
-    };
-  in [
-    pkgs.android-tools
-    # waydroid-launch: ensures the session is up before launching an app, fixing
-    # the session-start race where `waydroid app launch` fires before Android is
-    # ready and the app gets killed within ~100ms (spec §6).
-    (pkgs.writeShellScriptBin "waydroid-launch" ''
-      set -eu
-      pkg="$1"
-      W=${waydroid}/bin/waydroid
+  environment.systemPackages =
+    let
+      mkWaydroidDesktop =
+        pkg: name: icon:
+        pkgs.writeTextFile {
+          name = "waydroid-${pkg}.desktop";
+          destination = "/share/applications/waydroid.${pkg}.desktop";
+          text = ''
+            [Desktop Entry]
+            Type=Application
+            Name=${name}
+            Exec=waydroid-launch ${pkg}
+            Icon=${icon}
+            Terminal=false
+            Categories=Network;InstantMessaging;
+            X-Purism-FormFactor=Mobile;
+            NoDisplay=false
+          '';
+        };
+    in
+    [
+      pkgs.android-tools
+      # waydroid-launch: ensures the session is up before launching an app, fixing
+      # the session-start race where `waydroid app launch` fires before Android is
+      # ready and the app gets killed within ~100ms (spec §6).
+      (pkgs.writeShellScriptBin "waydroid-launch" ''
+        set -eu
+        pkg="$1"
+        W=${waydroid}/bin/waydroid
 
-      # Start session if not running. Must inherit the graphical session env
-      # so the Wayland connection works (XDG_RUNTIME_DIR + WAYLAND_DISPLAY).
-      if ! "$W" status 2>/dev/null | grep -q "Session:.*RUNNING"; then
-        "$W" session start >/dev/null 2>&1 &
-        for i in $(seq 1 40); do
-          "$W" status 2>/dev/null | grep -q "Session:.*RUNNING" && break
-          sleep 1
-        done
-      fi
+        # Start session if not running. Must inherit the graphical session env
+        # so the Wayland connection works (XDG_RUNTIME_DIR + WAYLAND_DISPLAY).
+        if ! "$W" status 2>/dev/null | grep -q "Session:.*RUNNING"; then
+          "$W" session start >/dev/null 2>&1 &
+          for i in $(seq 1 40); do
+            "$W" status 2>/dev/null | grep -q "Session:.*RUNNING" && break
+            sleep 1
+          done
+        fi
 
-      # APK provisioning is privileged because split APK installation uses
-      # root's Waydroid shell.  This narrowly-scoped sudo wrapper starts only
-      # that service; the service waits for a real PackageManager response.
-      # Keep existing installed apps launchable if vista is temporarily down.
-      if ! sudo -n ${waydroidProvisionStart}/bin/waydroid-provision-start; then
-        echo "Waydroid APK provisioning failed; launching $pkg anyway" >&2
-      fi
+        # APK provisioning is privileged because split APK installation uses
+        # root's Waydroid shell.  This narrowly-scoped sudo wrapper starts only
+        # that service; the service waits for a real PackageManager response.
+        # Keep existing installed apps launchable if vista is temporarily down.
+        if ! sudo -n ${waydroidProvisionStart}/bin/waydroid-provision-start; then
+          echo "Waydroid APK provisioning failed; launching $pkg anyway" >&2
+        fi
 
-      exec "$W" app launch "$pkg"
-    '')
-    waydroidProvisionStart
-    waydroidAppStop
-    (mkWaydroidDesktop "com.whatsapp" "WhatsApp" "im-whatsapp")
-    (mkWaydroidDesktop "com.Slack" "Slack" "im-slack")
-    (mkWaydroidDesktop "com.discord" "Discord" "im-discord")
-    (mkWaydroidDesktop "com.google.android.apps.maps" "Google Maps" "maps")
-    # ── Checkpoint 6: close-to-quit GNOME Shell extension ─────────────────
-    # Force-stops the Android app when its GNOME window is closed (swipe-up
-    # in overview), and stops the Waydroid session after a 30s grace period
-    # when the last Waydroid window closes — releasing the wakelock and
-    # returning the phone to baseline idle draw.
-    (pkgs.stdenv.mkDerivation {
-      pname = "waydroid-watcher-extension";
-      version = "1";
-      src = ./waydroid-watcher;
-      installPhase = ''
-        runHook preInstall
-        mkdir -p $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local
-        cp -r $src/* $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local/
-        substituteInPlace $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local/extension.js \
-          --replace-fail '@WAYDROID@' '${waydroid}/bin/waydroid' \
-          --replace-fail '@WAYDROID_APP_STOP@' '${waydroidAppStop}/bin/waydroid-app-stop'
-        runHook postInstall
-      '';
-    })
-  ];
+        exec "$W" app launch "$pkg"
+      '')
+      waydroidProvisionStart
+      waydroidAppStop
+      (mkWaydroidDesktop "com.whatsapp" "WhatsApp" "im-whatsapp")
+      (mkWaydroidDesktop "com.Slack" "Slack" "im-slack")
+      (mkWaydroidDesktop "com.discord" "Discord" "im-discord")
+      (mkWaydroidDesktop "com.google.android.apps.maps" "Google Maps" "maps")
+      # ── Checkpoint 6: close-to-quit GNOME Shell extension ─────────────────
+      # Force-stops the Android app when its GNOME window is closed (swipe-up
+      # in overview), and stops the Waydroid session after a 30s grace period
+      # when the last Waydroid window closes — releasing the wakelock and
+      # returning the phone to baseline idle draw.
+      (pkgs.stdenv.mkDerivation {
+        pname = "waydroid-watcher-extension";
+        version = "1";
+        src = ./waydroid-watcher;
+        installPhase = ''
+          runHook preInstall
+          mkdir -p $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local
+          cp -r $src/* $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local/
+          substituteInPlace $out/share/gnome-shell/extensions/waydroid-watcher@fajita.local/extension.js \
+            --replace-fail '@WAYDROID@' '${waydroid}/bin/waydroid' \
+            --replace-fail '@WAYDROID_APP_STOP@' '${waydroidAppStop}/bin/waydroid-app-stop'
+          runHook postInstall
+        '';
+      })
+    ];
 
   virtualisation.waydroid = {
     enable = true;
@@ -215,7 +224,10 @@ in
     # systemd-networkd wait job can remain pending indefinitely.  Tailscale
     # is already ordered ahead when present, and rsync reports a real network
     # failure directly instead of blocking the app launch transaction.
-    after = [ "waydroid-container.service" "tailscaled.service" ];
+    after = [
+      "waydroid-container.service"
+      "tailscaled.service"
+    ];
 
     path = [
       pkgs.coreutils

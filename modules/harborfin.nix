@@ -9,13 +9,21 @@
 #
 # Iteration loop: edit code → `harborfin-rebuild` → done (prod).
 # Dev loop:       `sudo systemctl start harborfin-dev` → http://harbor:5174.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.harborfin;
 
   # Build toolchain — pinned via nixpkgs so it tracks the rest of the system.
-  buildPath = lib.makeBinPath [ pkgs.nodejs_22 pkgs.pnpm ];
+  buildPath = lib.makeBinPath [
+    pkgs.nodejs_22
+    pkgs.pnpm
+  ];
 
   rebuildScript = pkgs.writeShellScriptBin "harborfin-rebuild" ''
     set -euo pipefail
@@ -139,7 +147,10 @@ in
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
-        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
         RestrictNamespaces = true;
         LockPersonality = true;
         MemoryDenyWriteExecute = true;
@@ -154,7 +165,10 @@ in
       # Vite session out from under whoever is hacking on the UI.
       wantedBy = [ ];
 
-      path = [ pkgs.nodejs_22 pkgs.pnpm ];
+      path = [
+        pkgs.nodejs_22
+        pkgs.pnpm
+      ];
 
       environment = {
         HARBORFIN_JELLYFIN_URL = cfg.dev.jellyfinURL;
@@ -189,7 +203,6 @@ in
     environment.systemPackages = [ rebuildScript ];
 
     # Optional: open the prod port to the public internet. Default Tailscale/wg only.
-    networking.firewall.allowedTCPPorts =
-      lib.optionals cfg.openFirewall [ cfg.port ];
+    networking.firewall.allowedTCPPorts = lib.optionals cfg.openFirewall [ cfg.port ];
   };
 }

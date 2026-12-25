@@ -10,7 +10,12 @@
 # Audio stays on the mini's own speakers (stream_audio = disabled).
 # Pairing state and the web UI login live in ~/.config/sunshine, outside Nix;
 # the web UI only answers on localhost (origin_web_ui_allowed = pc).
-{ pkgs, lib, vars, ... }:
+{
+  pkgs,
+  lib,
+  vars,
+  ...
+}:
 
 let
   sunshine = "${pkgs.sunshine}/bin/sunshine";
@@ -44,9 +49,24 @@ in
   matv.darwin.firewallAllowedApps = [ sunshine ];
 
   matv.darwin.tccGrants = [
-    { service = "kTCCServiceScreenCapture"; package = pkgs.sunshine; exec = "sunshine"; reason = "Sunshine screen capture"; }
-    { service = "kTCCServiceAccessibility"; package = pkgs.sunshine; exec = "sunshine"; reason = "Sunshine keyboard/mouse input"; }
-    { service = "kTCCServicePostEvent"; package = pkgs.sunshine; exec = "sunshine"; reason = "Sunshine keyboard/mouse input"; }
+    {
+      service = "kTCCServiceScreenCapture";
+      package = pkgs.sunshine;
+      exec = "sunshine";
+      reason = "Sunshine screen capture";
+    }
+    {
+      service = "kTCCServiceAccessibility";
+      package = pkgs.sunshine;
+      exec = "sunshine";
+      reason = "Sunshine keyboard/mouse input";
+    }
+    {
+      service = "kTCCServicePostEvent";
+      package = pkgs.sunshine;
+      exec = "sunshine";
+      reason = "Sunshine keyboard/mouse input";
+    }
   ];
 
   # A new sunshine store path gets its TCC grants in postActivation, after

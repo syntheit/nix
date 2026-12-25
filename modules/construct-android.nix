@@ -15,7 +15,12 @@
 # Logs and a screenshot per build in ~/construct-android/smoke. The emulator waits its turn on /tmp/retrospend-heavy.lock,
 # so do not run the release itself under that lock. `SKIP_SMOKE=1 construct-android-release` publishes without the test
 # (only when the emulator is broken and the build is known to start).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.programs.constructAndroidRelease;

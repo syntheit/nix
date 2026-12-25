@@ -147,76 +147,76 @@ let
     else
       " │    Super + Shift + L  Lock screen                       │";
   keybinds = pkgs.writeShellScriptBin "keybinds" ''
-    cat <<'CHEATSHEET'
- ┌─────────────────────────────────────────────────────────┐
- │                      KEYBINDINGS                        │
- ├─────────────────────────────────────────────────────────┤
- │  Apps                                                   │
- │    Super + Space      Launcher (telmo)                  │
- │    Super + T          Terminal (Ghostty)                │
- │    Super + B          Bluetooth (telmo)                 │
- │    Super + N          Network (telmo)                   │
- │    Super + M          Sound (telmo)                     │
- │    Super + D          Display (telmo)                   │
- │    Super + U          Power (telmo)                     │
- │    Super + I          System monitor (btop)             │
- │    Super + E          File manager (Nautilus)           │
- │    Super + C          Clipboard (telmo)                 │
- │    Super + Z          Clock (telmo)                     │
- │    Super + X          System menu (telmo)               │
- │    Home               Dashboard (vestal)                │
- ├─────────────────────────────────────────────────────────┤
- │  Windows                                                │
- │    Super + Q          Kill window                       │
- │    Super + F          Fullscreen                        │
- │    Ctrl + Super + Space   Toggle floating               │
- │    Super + H/J/K/L    Focus left/down/up/right          │
- │    Super + Mouse L    Move window                       │
- │    Super + Mouse R    Resize window                     │
- │    Super + Shift + P  Picture-in-picture                │
-${lockKeys}
- ├─────────────────────────────────────────────────────────┤
- │  Workspaces                                             │
- │    Super + 1-0        Focus workspace 1-10              │
- │    Super + Shift + 1-0    Move to workspace 1-10        │
- │    Super + .          Next workspace                    │
- │    Super + ,          Previous workspace                │
- │    Super + Shift + .  Move window to next workspace     │
- │    Super + Shift + ,  Move window to prev workspace     │
- │    Super + Scroll     Cycle workspaces                  │
- ├─────────────────────────────────────────────────────────┤
- │  Screenshots                                            │
- │    Super + S          Area → clipboard                  │
- │    Super + Shift + S  Area → ~/Pictures/Screenshots     │
- │    Super + A          Area → annotate (Satty)           │
- │    Super + Shift + A  Full monitor → clipboard          │
- │    Super + W          Active window → clipboard         │
- │    Super + Shift + W  Active window → file              │
- │    Super + O          Current monitor → clipboard       │
- │    Super + Shift + O  Current monitor → file            │
- │    Super + Shift + R  Record area (slurp)                │
- │    Super + Alt + R    Record active monitor              │
- │    Super + P          Color picker → clipboard          │
- ├─────────────────────────────────────────────────────────┤
- │  Wallpaper                                              │
- │    Super + Alt + .    Next wallpaper                    │
- │    Super + Alt + ,    Previous wallpaper                │
- ├─────────────────────────────────────────────────────────┤
- │  Media                                                  │
- │    Volume Up/Down     ±5% volume                        │
- │    Brightness keys    ±10% monitors (mantle)            │
- │    Mute key           Toggle mute                       │
- │    Play key           Play/pause                        │
- │    Next/Prev key      Next/previous track               │
- │    MX Vertical btn    Toggle Spotify                    │
- ├─────────────────────────────────────────────────────────┤
- │  Ghostty                                                │
- │    Ctrl + Tab         Next tab                          │
- │    Ctrl + Shift + Tab Previous tab                      │
- │    Ctrl + Shift + T   New tab                           │
- │    Ctrl + Shift + W   Close tab                         │
- └─────────────────────────────────────────────────────────┘
-CHEATSHEET
+        cat <<'CHEATSHEET'
+     ┌─────────────────────────────────────────────────────────┐
+     │                      KEYBINDINGS                        │
+     ├─────────────────────────────────────────────────────────┤
+     │  Apps                                                   │
+     │    Super + Space      Launcher (telmo)                  │
+     │    Super + T          Terminal (Ghostty)                │
+     │    Super + B          Bluetooth (telmo)                 │
+     │    Super + N          Network (telmo)                   │
+     │    Super + M          Sound (telmo)                     │
+     │    Super + D          Display (telmo)                   │
+     │    Super + U          Power (telmo)                     │
+     │    Super + I          System monitor (btop)             │
+     │    Super + E          File manager (Nautilus)           │
+     │    Super + C          Clipboard (telmo)                 │
+     │    Super + Z          Clock (telmo)                     │
+     │    Super + X          System menu (telmo)               │
+     │    Home               Dashboard (vestal)                │
+     ├─────────────────────────────────────────────────────────┤
+     │  Windows                                                │
+     │    Super + Q          Kill window                       │
+     │    Super + F          Fullscreen                        │
+     │    Ctrl + Super + Space   Toggle floating               │
+     │    Super + H/J/K/L    Focus left/down/up/right          │
+     │    Super + Mouse L    Move window                       │
+     │    Super + Mouse R    Resize window                     │
+     │    Super + Shift + P  Picture-in-picture                │
+    ${lockKeys}
+     ├─────────────────────────────────────────────────────────┤
+     │  Workspaces                                             │
+     │    Super + 1-0        Focus workspace 1-10              │
+     │    Super + Shift + 1-0    Move to workspace 1-10        │
+     │    Super + .          Next workspace                    │
+     │    Super + ,          Previous workspace                │
+     │    Super + Shift + .  Move window to next workspace     │
+     │    Super + Shift + ,  Move window to prev workspace     │
+     │    Super + Scroll     Cycle workspaces                  │
+     ├─────────────────────────────────────────────────────────┤
+     │  Screenshots                                            │
+     │    Super + S          Area → clipboard                  │
+     │    Super + Shift + S  Area → ~/Pictures/Screenshots     │
+     │    Super + A          Area → annotate (Satty)           │
+     │    Super + Shift + A  Full monitor → clipboard          │
+     │    Super + W          Active window → clipboard         │
+     │    Super + Shift + W  Active window → file              │
+     │    Super + O          Current monitor → clipboard       │
+     │    Super + Shift + O  Current monitor → file            │
+     │    Super + Shift + R  Record area (slurp)                │
+     │    Super + Alt + R    Record active monitor              │
+     │    Super + P          Color picker → clipboard          │
+     ├─────────────────────────────────────────────────────────┤
+     │  Wallpaper                                              │
+     │    Super + Alt + .    Next wallpaper                    │
+     │    Super + Alt + ,    Previous wallpaper                │
+     ├─────────────────────────────────────────────────────────┤
+     │  Media                                                  │
+     │    Volume Up/Down     ±5% volume                        │
+     │    Brightness keys    ±10% monitors (mantle)            │
+     │    Mute key           Toggle mute                       │
+     │    Play key           Play/pause                        │
+     │    Next/Prev key      Next/previous track               │
+     │    MX Vertical btn    Toggle Spotify                    │
+     ├─────────────────────────────────────────────────────────┤
+     │  Ghostty                                                │
+     │    Ctrl + Tab         Next tab                          │
+     │    Ctrl + Shift + Tab Previous tab                      │
+     │    Ctrl + Shift + T   New tab                           │
+     │    Ctrl + Shift + W   Close tab                         │
+     └─────────────────────────────────────────────────────────┘
+    CHEATSHEET
   '';
 in
 {
@@ -271,16 +271,31 @@ in
       };
 
       animation =
-        map (leaf: {
-          inherit leaf;
-          enabled = false;
-        }) [ "specialWorkspace" "workspaces" "windowsMove" "fade" ]
-        ++ map (leaf: {
-          inherit leaf;
-          enabled = true;
-          speed = 3;
-          bezier = "default";
-        }) [ "fadeIn" "fadeOut" "fadeLayersIn" "fadeLayersOut" ];
+        map
+          (leaf: {
+            inherit leaf;
+            enabled = false;
+          })
+          [
+            "specialWorkspace"
+            "workspaces"
+            "windowsMove"
+            "fade"
+          ]
+        ++
+          map
+            (leaf: {
+              inherit leaf;
+              enabled = true;
+              speed = 3;
+              bezier = "default";
+            })
+            [
+              "fadeIn"
+              "fadeOut"
+              "fadeLayersIn"
+              "fadeLayersOut"
+            ];
 
       bind = [
         # Non-consuming bind for Escape (allows key to pass to apps like Vim)
@@ -298,16 +313,30 @@ in
         (bind "SUPER + j" (focusDirection "down"))
         (bind "SUPER + k" (focusDirection "up"))
         # Screenshot keybindings (area selections freeze screen via hyprpicker)
-        (bind "SUPER + S" (exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" - | ${pkgs.wl-clipboard}/bin/wl-copy"))
-        (bind "SUPER + SHIFT + S" (exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"))
-        (bind "SUPER + A" (exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" /tmp/screenshot-annotate.png && ${pkgs.satty}/bin/satty -f /tmp/screenshot-annotate.png"))
+        (bind "SUPER + S" (
+          exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" - | ${pkgs.wl-clipboard}/bin/wl-copy"
+        ))
+        (bind "SUPER + SHIFT + S" (
+          exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"
+        ))
+        (bind "SUPER + A" (
+          exec "${pkgs.hyprpicker}/bin/hyprpicker -r -z & HPID=$!; trap 'kill $HPID 2>/dev/null' EXIT; sleep 0.2; ${pkgs.grim}/bin/grim -g \"$(${pkgs.slurp}/bin/slurp)\" /tmp/screenshot-annotate.png && ${pkgs.satty}/bin/satty -f /tmp/screenshot-annotate.png"
+        ))
         (bind "SUPER + SHIFT + A" (exec "${pkgs.grim}/bin/grim - | ${pkgs.wl-clipboard}/bin/wl-copy"))
         # Active window screenshots
-        (bind "SUPER + W" (exec "${pkgs.grim}/bin/grim -g \"$(hyprctl activewindow -j | ${pkgs.jq}/bin/jq -r '.at as [$x,$y] | .size as [$w,$h] | \"\\($x),\\($y) \\($w)x\\($h)\"')\" - | ${pkgs.wl-clipboard}/bin/wl-copy"))
-        (bind "SUPER + SHIFT + W" (exec "${pkgs.grim}/bin/grim -g \"$(hyprctl activewindow -j | ${pkgs.jq}/bin/jq -r '.at as [$x,$y] | .size as [$w,$h] | \"\\($x),\\($y) \\($w)x\\($h)\"')\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"))
+        (bind "SUPER + W" (
+          exec "${pkgs.grim}/bin/grim -g \"$(hyprctl activewindow -j | ${pkgs.jq}/bin/jq -r '.at as [$x,$y] | .size as [$w,$h] | \"\\($x),\\($y) \\($w)x\\($h)\"')\" - | ${pkgs.wl-clipboard}/bin/wl-copy"
+        ))
+        (bind "SUPER + SHIFT + W" (
+          exec "${pkgs.grim}/bin/grim -g \"$(hyprctl activewindow -j | ${pkgs.jq}/bin/jq -r '.at as [$x,$y] | .size as [$w,$h] | \"\\($x),\\($y) \\($w)x\\($h)\"')\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"
+        ))
         # Current monitor/output screenshots
-        (bind "SUPER + O" (exec "${pkgs.grim}/bin/grim -o \"$(hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name')\" - | ${pkgs.wl-clipboard}/bin/wl-copy"))
-        (bind "SUPER + SHIFT + O" (exec "${pkgs.grim}/bin/grim -o \"$(hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name')\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"))
+        (bind "SUPER + O" (
+          exec "${pkgs.grim}/bin/grim -o \"$(hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name')\" - | ${pkgs.wl-clipboard}/bin/wl-copy"
+        ))
+        (bind "SUPER + SHIFT + O" (
+          exec "${pkgs.grim}/bin/grim -o \"$(hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name')\" ~/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"
+        ))
         # Screen recording toggles
         (bind "SUPER + SHIFT + R" (exec "${toggleRecording}"))
         (bind "SUPER + ALT + R" (exec "${toggleMonitorRecording}"))
@@ -425,31 +454,45 @@ in
       ];
 
       env =
-        lib.mapAttrsToList (name: value: { _args = [ name value ]; }) {
-          XDG_SESSION_TYPE = "wayland";
-          ELECTRON_OZONE_PLATFORM_HINT = "auto";
-          NIXOS_OZONE_WL = "1";
-          QT_QPA_PLATFORMTHEME = "qtct";
-          QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
-          # Compose key (input.kb_options = compose:ralt) in GTK4 apps.
-          # GTK 4.20 dropped GTK's own compose/dead-key handling on Wayland:
-          # GtkIMContextWayland now defers to the compositor's text-input-v3 input
-          # method, and Hyprland ships none — so Compose silently does nothing in
-          # every GTK4 app, Ghostty included. (Accents kept working in GTK3/Qt/
-          # Electron apps, which compose via xkbcommon or their own tables.)
-          # "simple" pins GtkIMContextSimple, GTK's X11-style compose engine
-          # (built-in sequence table + ~/.XCompose).
-          # Safe here: no input method on these hosts (ibus is fajita-only). Drop
-          # this if ibus/fcitx is ever added — it would make them unusable.
-          GTK_IM_MODULE = "simple";
-        }
-        ++ lib.optionals (hostName == "mantle") (
-          lib.mapAttrsToList (name: value: { _args = [ name value ]; }) {
-            LIBVA_DRIVER_NAME = "nvidia";
-            GBM_BACKEND = "nvidia-drm";
-            __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-            NVD_BACKEND = "direct";
+        lib.mapAttrsToList
+          (name: value: {
+            _args = [
+              name
+              value
+            ];
+          })
+          {
+            XDG_SESSION_TYPE = "wayland";
+            ELECTRON_OZONE_PLATFORM_HINT = "auto";
+            NIXOS_OZONE_WL = "1";
+            QT_QPA_PLATFORMTHEME = "qtct";
+            QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
+            # Compose key (input.kb_options = compose:ralt) in GTK4 apps.
+            # GTK 4.20 dropped GTK's own compose/dead-key handling on Wayland:
+            # GtkIMContextWayland now defers to the compositor's text-input-v3 input
+            # method, and Hyprland ships none — so Compose silently does nothing in
+            # every GTK4 app, Ghostty included. (Accents kept working in GTK3/Qt/
+            # Electron apps, which compose via xkbcommon or their own tables.)
+            # "simple" pins GtkIMContextSimple, GTK's X11-style compose engine
+            # (built-in sequence table + ~/.XCompose).
+            # Safe here: no input method on these hosts (ibus is fajita-only). Drop
+            # this if ibus/fcitx is ever added — it would make them unusable.
+            GTK_IM_MODULE = "simple";
           }
+        ++ lib.optionals (hostName == "mantle") (
+          lib.mapAttrsToList
+            (name: value: {
+              _args = [
+                name
+                value
+              ];
+            })
+            {
+              LIBVA_DRIVER_NAME = "nvidia";
+              GBM_BACKEND = "nvidia-drm";
+              __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+              NVD_BACKEND = "direct";
+            }
         );
     };
 

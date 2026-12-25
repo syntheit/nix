@@ -1,4 +1,9 @@
-{ pkgs, lib, hostName, ... }:
+{
+  pkgs,
+  lib,
+  hostName,
+  ...
+}:
 # Not on vista — it has no MX Vertical, and logid's udev "restart on any
 # Logitech device" rule just adds noise around the HTPC's USB mouse.
 lib.mkIf (hostName != "vista") {

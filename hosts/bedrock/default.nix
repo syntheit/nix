@@ -18,7 +18,10 @@
     # by MAC so the interface name (eth0 on Ubuntu, ens3 on NixOS) can't break it.
     useDHCP = false;
     useNetworkd = true;
-    nameservers = [ "8.8.8.8" "8.8.4.4" ];
+    nameservers = [
+      "8.8.8.8"
+      "8.8.4.4"
+    ];
     firewall = {
       enable = true;
       allowedTCPPorts = [ 22 ];
@@ -36,8 +39,7 @@
 
   # Public SSH on 22: root by key only, so a fresh install is reachable.
   services.openssh.settings.PermitRootLogin = "prohibit-password";
-  users.users.root.openssh.authorizedKeys.keys =
-    config.users.users.matv.openssh.authorizedKeys.keys;
+  users.users.root.openssh.authorizedKeys.keys = config.users.users.matv.openssh.authorizedKeys.keys;
 
   services.tailscale.enable = true;
   # Opens Tailscale's UDP port so peers get a direct connection instead of a relay.

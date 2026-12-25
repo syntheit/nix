@@ -1,4 +1,9 @@
-{ lib, pkgs, vars, ... }:
+{
+  lib,
+  pkgs,
+  vars,
+  ...
+}:
 let
   user = vars.user.name;
   repo = "/home/${user}/Projects/hunt";
@@ -9,7 +14,18 @@ let
     description = "hunt events ${step}";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    path = with pkgs; [ bash coreutils git nix openssh rsync util-linux gnugrep gnused findutils ];
+    path = with pkgs; [
+      bash
+      coreutils
+      git
+      nix
+      openssh
+      rsync
+      util-linux
+      gnugrep
+      gnused
+      findutils
+    ];
     serviceConfig = {
       Type = "oneshot";
       User = user;
@@ -61,7 +77,20 @@ in
     description = "hunt apartments daily pipeline";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    path = with pkgs; [ bash coreutils git nix openssh curl rsync util-linux gnugrep gnused procps findutils ];
+    path = with pkgs; [
+      bash
+      coreutils
+      git
+      nix
+      openssh
+      curl
+      rsync
+      util-linux
+      gnugrep
+      gnused
+      procps
+      findutils
+    ];
     serviceConfig = {
       Type = "oneshot";
       User = user;
@@ -89,7 +118,20 @@ in
     description = "hunt apartments details-only window";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    path = with pkgs; [ bash coreutils git nix openssh curl rsync util-linux gnugrep gnused procps findutils ];
+    path = with pkgs; [
+      bash
+      coreutils
+      git
+      nix
+      openssh
+      curl
+      rsync
+      util-linux
+      gnugrep
+      gnused
+      procps
+      findutils
+    ];
     serviceConfig = {
       Type = "oneshot";
       User = user;
@@ -114,9 +156,17 @@ in
   #   sites  ticket and agenda websites (hunts/events/sites/, one file per source), once a day
   #   token  debug_token → data-access expiry → construct's "Instagram key expires in N days" at ≤ 14 days
   systemd.services.hunt-events-sweep = eventsUnit "sweep";
-  systemd.timers.hunt-events-sweep = eventsTimer [ "09:50:00" "13:50:00" "18:50:00" "22:50:00" ];
+  systemd.timers.hunt-events-sweep = eventsTimer [
+    "09:50:00"
+    "13:50:00"
+    "18:50:00"
+    "22:50:00"
+  ];
   systemd.services.hunt-events-embed = eventsUnit "embed";
-  systemd.timers.hunt-events-embed = eventsTimer [ "12:00:00" "21:00:00" ]; # after a sweep (up to ~2 h), which holds the events lock
+  systemd.timers.hunt-events-embed = eventsTimer [
+    "12:00:00"
+    "21:00:00"
+  ]; # after a sweep (up to ~2 h), which holds the events lock
   systemd.services.hunt-events-sites = eventsUnit "sites";
   systemd.timers.hunt-events-sites = eventsTimer [ "07:30:00" ];
   systemd.services.hunt-events-token = eventsUnit "token";

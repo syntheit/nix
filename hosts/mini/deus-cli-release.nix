@@ -58,7 +58,10 @@ let
     subPackages = [ "cmd/deus-release" ];
     env.CGO_ENABLED = "0";
     env.GOFLAGS = "-trimpath -buildvcs=false";
-    ldflags = [ "-s" "-w" ];
+    ldflags = [
+      "-s"
+      "-w"
+    ];
     doCheck = false;
     meta.mainProgram = "deus-release";
   };
@@ -122,8 +125,14 @@ in
       IdentitiesOnly yes
   '';
   programs.ssh.knownHosts = {
-    nuc = { hostNames = [ "nuc" ]; publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM4O7t4rRstakqso2bEFE0FD/VFy8nzeTHkXiycMTav6"; };
-    conduit = { hostNames = [ "[192.3.203.146]:64829" ]; publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwn6Lpc+Nh+HAqbtgmThhHzayEdHi44A3l1pZk1SIWT"; };
+    nuc = {
+      hostNames = [ "nuc" ];
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM4O7t4rRstakqso2bEFE0FD/VFy8nzeTHkXiycMTav6";
+    };
+    conduit = {
+      hostNames = [ "[192.3.203.146]:64829" ];
+      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOwn6Lpc+Nh+HAqbtgmThhHzayEdHi44A3l1pZk1SIWT";
+    };
   };
 
   launchd.user.agents.deus-cli-release = {

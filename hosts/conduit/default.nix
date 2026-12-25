@@ -41,23 +41,28 @@
     # Static IP — RackNerd VPS does not use DHCP
     useDHCP = false;
     interfaces.ens3 = {
-      ipv4.addresses = [{
-        address = "192.3.203.146";
-        prefixLength = 26;
-      }];
+      ipv4.addresses = [
+        {
+          address = "192.3.203.146";
+          prefixLength = 26;
+        }
+      ];
     };
     defaultGateway = {
       address = "192.3.203.129";
       interface = "ens3";
     };
-    nameservers = [ "1.1.1.1" "8.8.8.8" ];
+    nameservers = [
+      "1.1.1.1"
+      "8.8.8.8"
+    ];
     firewall = {
       enable = true;
       allowedTCPPorts = [
-        80    # Caddy ACME HTTP-01
-        443   # Caddy HTTPS
-        2223  # Reverse SSH tunnel from harbor → Ben's turntable VM
-        8443  # Wings WebSocket/API (via Caddy)
+        80 # Caddy ACME HTTP-01
+        443 # Caddy HTTPS
+        2223 # Reverse SSH tunnel from harbor → Ben's turntable VM
+        8443 # Wings WebSocket/API (via Caddy)
         64829 # SSH
         64830 # Rescue SSH
       ];
@@ -85,7 +90,10 @@
         iptables -F conduit-ens3-wg0 2>/dev/null || true
         iptables -X conduit-ens3-wg0 2>/dev/null || true
       '';
-      trustedInterfaces = [ "wg0" "tailscale0" ];
+      trustedInterfaces = [
+        "wg0"
+        "tailscale0"
+      ];
     };
   };
 
@@ -96,7 +104,7 @@
       PermitRootLogin = "no";
       # Allow harbor's reverse tunnel to bind to 0.0.0.0 so external clients
       # can hit conduit:2223 → harbor:turntable:22
-      GatewayPorts = "yes";  # Allow harbor's reverse tunnel to bind 0.0.0.0:2223
+      GatewayPorts = "yes"; # Allow harbor's reverse tunnel to bind 0.0.0.0:2223
     };
   };
 
@@ -126,8 +134,8 @@
     bat
     sqlite
     duf
-    sqlite   # operator-side queries against deus.db
-    python3  # ad-hoc scripting / parsing API responses
+    sqlite # operator-side queries against deus.db
+    python3 # ad-hoc scripting / parsing API responses
   ];
 
   # WireGuard tunnel to harbor
@@ -158,8 +166,16 @@
     enable = true;
     externalInterface = "ens3";
     forwardPorts = [
-      { destination = "10.100.0.2:25565"; proto = "tcp"; sourcePort = 25565; } # Minecraft
-      { destination = "10.100.0.2:34197"; proto = "udp"; sourcePort = 34197; } # Factorio
+      {
+        destination = "10.100.0.2:25565";
+        proto = "tcp";
+        sourcePort = 25565;
+      } # Minecraft
+      {
+        destination = "10.100.0.2:34197";
+        proto = "udp";
+        sourcePort = 34197;
+      } # Factorio
     ];
   };
 
@@ -365,7 +381,12 @@
     enable = true;
     maxretry = 3;
     # Never ban the tailnet, wg0 peers, harbor's site, or the work fleet's colo NAT.
-    ignoreIP = [ "100.64.0.0/10" "10.100.0.0/24" "38.49.65.0/24" "38.123.20.192/28" ];
+    ignoreIP = [
+      "100.64.0.0/10"
+      "10.100.0.0/24"
+      "38.49.65.0/24"
+      "38.123.20.192/28"
+    ];
     bantime = "1h";
     bantime-increment = {
       enable = true;
@@ -383,8 +404,15 @@
         maxretry = 3;
         findtime = "10m";
         logpath = lib.concatMapStringsSep "\n          " (h: "/var/log/caddy/access-${h}.log") [
-          "watch.matv.io" "watch2.matv.io" "photos.matv.io" "library.matv.io"
-          "conduit.matv.io" "games.matv.io" "games.matv.io:8443" "lumen.matv.io" "status.matv.io"
+          "watch.matv.io"
+          "watch2.matv.io"
+          "photos.matv.io"
+          "library.matv.io"
+          "conduit.matv.io"
+          "games.matv.io"
+          "games.matv.io:8443"
+          "lumen.matv.io"
+          "status.matv.io"
         ];
       };
       filter.Definition = {

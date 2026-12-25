@@ -1,4 +1,9 @@
-{ pkgs, lib, hostName, ... }:
+{
+  pkgs,
+  lib,
+  hostName,
+  ...
+}:
 
 let
   # raven is a Pixel 6 Pro (LineageOS, rooted via Magisk) running the NixOS

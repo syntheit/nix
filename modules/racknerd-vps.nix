@@ -1,4 +1,10 @@
-{ lib, pkgs, modulesPath, vars, ... }:
+{
+  lib,
+  pkgs,
+  modulesPath,
+  vars,
+  ...
+}:
 
 # What every RackNerd KVM VPS host (conduit, bedrock) has in common: legacy-BIOS
 # GRUB, the qemu guest profile, server safety, key-only sshd, the admin user and
@@ -48,9 +54,16 @@
 
   nix = {
     settings = {
-      experimental-features = [ "nix-command" "flakes" "pipe-operators" ];
+      experimental-features = [
+        "nix-command"
+        "flakes"
+        "pipe-operators"
+      ];
       auto-optimise-store = true;
-      trusted-users = [ "root" "matv" ];
+      trusted-users = [
+        "root"
+        "matv"
+      ];
       max-jobs = "auto";
       cores = 0;
     };

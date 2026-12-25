@@ -41,27 +41,44 @@
 }:
 
 let
-  baseName =
-    if hue != null then (if name != null then name else "hue${toString hue}") else accent;
+  baseName = if hue != null then (if name != null then name else "hue${toString hue}") else accent;
 
   installArgs =
     (
       if hue != null then
-        [ "--hue" (toString hue) ] ++ lib.optionals (name != null) [ "--name" name ]
+        [
+          "--hue"
+          (toString hue)
+        ]
+        ++ lib.optionals (name != null) [
+          "--name"
+          name
+        ]
       else
         [ "--${accent}" ]
     )
-    ++ lib.optionals (mode != null) [ "--mode" mode ]
+    ++ lib.optionals (mode != null) [
+      "--mode"
+      mode
+    ]
     ++ lib.optional filled "--filled"
-    ++ lib.optionals (sat != null) [ "--sat" (toString sat) ]
-    ++ [ "--gnome-version" gnomeVersion ]
+    ++ lib.optionals (sat != null) [
+      "--sat"
+      (toString sat)
+    ]
+    ++ [
+      "--gnome-version"
+      gnomeVersion
+    ]
     ++ extraArgs;
 
   # colors.json with `colorsOverride` deep-merged in — swapped over the fork's
   # copy before install.py runs, so the palette customisation is a build input,
   # not a change to the shared theme.
   patchedColorsJson = writeText "colors.json" (
-    builtins.toJSON (lib.recursiveUpdate (builtins.fromJSON (builtins.readFile "${src}/colors.json")) colorsOverride)
+    builtins.toJSON (
+      lib.recursiveUpdate (builtins.fromJSON (builtins.readFile "${src}/colors.json")) colorsOverride
+    )
   );
 
   extraCssFile = writeText "marble-extra.css" extraCss;

@@ -23,33 +23,36 @@ stdenv.mkDerivation {
       $src/*.swift
   '';
   installPhase = ''
-    APP=$out/Applications/Overview.app/Contents
-    mkdir -p $APP/MacOS
-    cp overview $APP/MacOS/overview
+        APP=$out/Applications/Overview.app/Contents
+        mkdir -p $APP/MacOS
+        cp overview $APP/MacOS/overview
 
-    cat > $APP/Info.plist << 'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleIdentifier</key>
-    <string>com.nix.overview</string>
-    <key>CFBundleName</key>
-    <string>Overview</string>
-    <key>CFBundleExecutable</key>
-    <string>overview</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>LSUIElement</key>
-    <true/>
-    <key>NSScreenCaptureUsageDescription</key>
-    <string>Overview needs screen recording to show window previews.</string>
-</dict>
-</plist>
-PLIST
+        cat > $APP/Info.plist << 'PLIST'
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+        <key>CFBundleIdentifier</key>
+        <string>com.nix.overview</string>
+        <key>CFBundleName</key>
+        <string>Overview</string>
+        <key>CFBundleExecutable</key>
+        <string>overview</string>
+        <key>CFBundlePackageType</key>
+        <string>APPL</string>
+        <key>LSUIElement</key>
+        <true/>
+        <key>NSScreenCaptureUsageDescription</key>
+        <string>Overview needs screen recording to show window previews.</string>
+    </dict>
+    </plist>
+    PLIST
 
-    mkdir -p $out/bin
-    ln -s $APP/MacOS/overview $out/bin/overview
+        mkdir -p $out/bin
+        ln -s $APP/MacOS/overview $out/bin/overview
   '';
-  meta.platforms = [ "aarch64-darwin" "x86_64-darwin" ];
+  meta.platforms = [
+    "aarch64-darwin"
+    "x86_64-darwin"
+  ];
 }

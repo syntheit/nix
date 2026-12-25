@@ -25,35 +25,35 @@ runCommand "fajita-nixos-flake-splash"
     nativeBuildInputs = [ resvg ];
   }
   ''
-    themeDir="$out/share/plymouth/themes/nixos-flake"
-    mkdir -p "$themeDir"
+        themeDir="$out/share/plymouth/themes/nixos-flake"
+        mkdir -p "$themeDir"
 
-    # Rasterise the blue flake at a generous fixed size; the .script scales it
-    # DOWN at runtime to a fraction of the panel, so oversizing here only costs
-    # sharpness headroom, never correctness. Transparent background so both the
-    # script sprite and ply-image composite it over their own black clear.
-    resvg --width 512 --height 512 \
-      "${snowflakeSvg}" "$themeDir/nix-snowflake.png"
+        # Rasterise the blue flake at a generous fixed size; the .script scales it
+        # DOWN at runtime to a fraction of the panel, so oversizing here only costs
+        # sharpness headroom, never correctness. Transparent background so both the
+        # script sprite and ply-image composite it over their own black clear.
+        resvg --width 512 --height 512 \
+          "${snowflakeSvg}" "$themeDir/nix-snowflake.png"
 
-    # The stage-2 still is literally the same PNG.
-    mkdir -p "$out/share/fajita-boot-splash"
-    cp "$themeDir/nix-snowflake.png" "$out/share/fajita-boot-splash/nix-snowflake.png"
+        # The stage-2 still is literally the same PNG.
+        mkdir -p "$out/share/fajita-boot-splash"
+        cp "$themeDir/nix-snowflake.png" "$out/share/fajita-boot-splash/nix-snowflake.png"
 
-    # The script itself.
-    cp ${./nixos-flake.script} "$themeDir/nixos-flake.script"
+        # The script itself.
+        cp ${./nixos-flake.script} "$themeDir/nixos-flake.script"
 
-    # Theme manifest. ImageDir/ScriptFile are absolute store paths, exactly like
-    # nixpkgs' own spinner/script themes; the NixOS plymouth module symlinks this
-    # dir into /etc/plymouth/themes as-is for the stage-2 daemon. Heredoc body is
-    # flush-left on purpose — plymouth's config parser wants unindented keys.
-    cat > "$themeDir/nixos-flake.plymouth" <<EOF
-[Plymouth Theme]
-Name=NixOS Flake
-Description=Animated blue NixOS snowflake (fajita unified boot splash)
-ModuleName=script
+        # Theme manifest. ImageDir/ScriptFile are absolute store paths, exactly like
+        # nixpkgs' own spinner/script themes; the NixOS plymouth module symlinks this
+        # dir into /etc/plymouth/themes as-is for the stage-2 daemon. Heredoc body is
+        # flush-left on purpose — plymouth's config parser wants unindented keys.
+        cat > "$themeDir/nixos-flake.plymouth" <<EOF
+    [Plymouth Theme]
+    Name=NixOS Flake
+    Description=Animated blue NixOS snowflake (fajita unified boot splash)
+    ModuleName=script
 
-[script]
-ImageDir=$themeDir
-ScriptFile=$themeDir/nixos-flake.script
-EOF
+    [script]
+    ImageDir=$themeDir
+    ScriptFile=$themeDir/nixos-flake.script
+    EOF
   ''

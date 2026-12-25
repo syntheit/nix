@@ -68,7 +68,10 @@ let
     # do not treat a minor tone shift as a bug. The safety net is the
     # `LIBCAMERA_SOFTISP_MODE` env var, forced to "cpu" below to keep shipped
     # behavior unchanged until the owner deliberately tests the GPU path.
-    buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.libtiff pkgs.libGL ];
+    buildInputs = (old.buildInputs or [ ]) ++ [
+      pkgs.libtiff
+      pkgs.libGL
+    ];
     # Phase 3: soft-ISP autofocus + manual controls. Vendored from
     # gitlab.com/tui/libcamera branch millicam_af_6 (Vasiliy Doylov + Pavel
     # Machek; manual-focus patch is patchwork #26241, tested upstream on

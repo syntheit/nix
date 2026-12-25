@@ -1,7 +1,12 @@
 # construct (v2) — Daniel's life portal. Hono + node:sqlite API serving a Vite/React SPA.
 # Replaces services.construct (the Next.js app) once it reaches parity; both run side by side until then.
 # Iteration loop: edit → `construct-life-rebuild` → done.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.constructLife;
@@ -30,7 +35,9 @@ let
       SEERR_URL=${cfg.seerrUrl} \
       SEERR_API_KEY_FILE=${config.sops.secrets.seerr_api_key.path} \
       CONSTRUCT_SECRETS_KEY_FILE=${config.sops.secrets.construct_secrets_key.path} \
-      ${lib.optionalString (cfg.jellyfinUrl != null) "JELLYFIN_URL=${cfg.jellyfinUrl} JELLYFIN_API_KEY_FILE=${config.sops.secrets.jellyfin_api_key.path} \\"}
+      ${lib.optionalString (cfg.jellyfinUrl != null)
+        "JELLYFIN_URL=${cfg.jellyfinUrl} JELLYFIN_API_KEY_FILE=${config.sops.secrets.jellyfin_api_key.path} \\"
+      }
       CAR_HUNT_DIR=${cfg.carHuntDir} \
       APARTMENT_HUNT_EXPORT=${cfg.apartmentExport} \
       GARMIN_PYTHON=${garminPython}/bin/python3 \
@@ -42,7 +49,12 @@ let
 
   rebuildScript = pkgs.writeShellScriptBin "construct-life-rebuild" ''
     set -euo pipefail
-    export PATH="${lib.makeBinPath [ node pkgs.pnpm ]}:$PATH"
+    export PATH="${
+      lib.makeBinPath [
+        node
+        pkgs.pnpm
+      ]
+    }:$PATH"
     cd "${cfg.srcDir}"
     echo "→ pnpm install"
     pnpm install --prefer-frozen-lockfile
@@ -127,7 +139,11 @@ in
       unitConfig.ConditionPathExists = "${cfg.srcDir}/dist/server.js";
 
       # claude (local AI backend) comes from the user profile.
-      path = [ node pkgs.git "/etc/profiles/per-user/${cfg.user}" ];
+      path = [
+        node
+        pkgs.git
+        "/etc/profiles/per-user/${cfg.user}"
+      ];
 
       environment = {
         NODE_ENV = "production";
@@ -153,10 +169,12 @@ in
         FDROID_PASSWORD_FILE = config.sops.secrets.fdroid_password.path;
         GARMIN_SYNC_SCRIPT = "${cfg.srcDir}/garmin/garmin_sync.py";
         TZ = "America/Argentina/Buenos_Aires";
-      } // lib.optionalAttrs (cfg.jellyfinUrl != null) {
+      }
+      // lib.optionalAttrs (cfg.jellyfinUrl != null) {
         JELLYFIN_URL = cfg.jellyfinUrl;
         JELLYFIN_API_KEY_FILE = config.sops.secrets.jellyfin_api_key.path;
-      } // cfg.environment;
+      }
+      // cfg.environment;
 
       serviceConfig = {
         ExecStart = "${node}/bin/node ${cfg.srcDir}/dist/server.js";

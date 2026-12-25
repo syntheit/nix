@@ -245,7 +245,11 @@
   users.users."droid".linger = true;
 
   # Firewall
-  networking.firewall.allowedTCPPorts = [ 22 80 443 ];
+  networking.firewall.allowedTCPPorts = [
+    22
+    80
+    443
+  ];
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   # Tailscale — VPN access independent of Cloudflare tunnel

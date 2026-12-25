@@ -11,7 +11,10 @@
   launchd.agents.wallpaper-cycle = {
     enable = false;
     config = {
-      ProgramArguments = [ "${pkgs.wallpaper-cycle}/bin/wallpaper-cycle" "watch" ];
+      ProgramArguments = [
+        "${pkgs.wallpaper-cycle}/bin/wallpaper-cycle"
+        "watch"
+      ];
       KeepAlive = true;
       RunAtLoad = true;
     };

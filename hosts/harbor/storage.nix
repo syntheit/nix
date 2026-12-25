@@ -72,7 +72,9 @@
         # "7d 4w" filled the 500 GB root twice in Oct 2026. Data is in restic.
         snapshot_preserve = "3d";
         volume."/mnt/btrfs-root" = {
-          subvolume."@" = { snapshot_dir = "@snapshots"; };
+          subvolume."@" = {
+            snapshot_dir = "@snapshots";
+          };
         };
       };
     };
@@ -405,7 +407,10 @@
   fileSystems."/home/matv/Projects" = {
     device = "arespool/projects";
     fsType = "zfs";
-    options = [ "nofail" "x-systemd.before=local-fs.target" ];
+    options = [
+      "nofail"
+      "x-systemd.before=local-fs.target"
+    ];
   };
 
   fileSystems."/media" = {
@@ -432,12 +437,12 @@
       # Concurrent readdir across branches — collapses 7-pool serial enumeration
       # into parallel calls, drops library-scan wallclock dramatically.
       "func.readdir=cor"
-      "category.create=pfrd"      # 2.41 default — weighted random favoring emptier branches
+      "category.create=pfrd" # 2.41 default — weighted random favoring emptier branches
       # Stop placing new files on a branch below 1.5 TB free (~9%): ZFS on
       # single HDDs slows sharply past ~90% full.
       "minfreespace=1500G"
       "fsname=mergerfs"
-      "inodecalc=path-hash"        # stable inodes across remounts (NFS-friendly)
+      "inodecalc=path-hash" # stable inodes across remounts (NFS-friendly)
       # A dead pool must not drop boot into emergency mode (no sshd);
       # before= keeps the local-fs.target ordering that nofail drops.
       "nofail"
@@ -461,10 +466,21 @@
   # imports atomic instead of falling back to copy.
   systemd.tmpfiles.rules =
     let
-      pools = [ "delta" "epsil" "iota" "lambda" "plata" "rho" "theta" ];
-      cats  = [ "" "/movies" "/shows" "/downloads" ];
+      pools = [
+        "delta"
+        "epsil"
+        "iota"
+        "lambda"
+        "plata"
+        "rho"
+        "theta"
+      ];
+      cats = [
+        ""
+        "/movies"
+        "/shows"
+        "/downloads"
+      ];
     in
-      builtins.concatMap (p:
-        builtins.map (c: "d /${p}pool/media${c} 0775 matv users -") cats
-      ) pools;
+    builtins.concatMap (p: builtins.map (c: "d /${p}pool/media${c} 0775 matv users -") cats) pools;
 }

@@ -306,7 +306,9 @@ in
         # mic and cam: usb-toggle (system/default.nix) prints each USB device's
         # state as {"class": "on"|"off"} (no class when unplugged).
         sources = {
-          calendar = { thunderbird = true; };
+          calendar = {
+            thunderbird = true;
+          };
           mic = usbState "mic";
           cam = usbState "cam";
         };

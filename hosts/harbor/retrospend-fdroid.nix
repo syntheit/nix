@@ -25,7 +25,12 @@ in
   services.nginx = {
     enable = true;
     virtualHosts."retrospend-fdroid" = {
-      listen = [ { addr = "127.0.0.1"; port = 1999; } ];
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = 1999;
+        }
+      ];
       root = dir;
       locations."/repo/".extraConfig = ''
         # The index changes on each release; phones must not keep an old copy.

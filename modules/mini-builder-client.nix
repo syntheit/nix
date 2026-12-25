@@ -37,7 +37,9 @@ in
   };
 
   config = {
-    sops.secrets.mac_builder_ssh_key = { mode = "0400"; }; # root-owned; read by nix-daemon
+    sops.secrets.mac_builder_ssh_key = {
+      mode = "0400";
+    }; # root-owned; read by nix-daemon
 
     nix.distributedBuilds = true;
     nix.settings.builders-use-substitutes = true;
@@ -51,7 +53,11 @@ in
         systems = [ "aarch64-linux" ];
         inherit (cfg) maxJobs;
         speedFactor = 4;
-        supportedFeatures = [ "kvm" "benchmark" "big-parallel" ];
+        supportedFeatures = [
+          "kvm"
+          "benchmark"
+          "big-parallel"
+        ];
         publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUpCV2N4Yi9CbGFxdDFhdU90RStGOFFVV3JVb3RpQzVxQkorVXVFV2RWQ2Igcm9vdEBuaXhvcwo=";
       }
     ];

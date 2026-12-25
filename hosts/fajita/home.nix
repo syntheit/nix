@@ -38,7 +38,10 @@ let
 
   fajitaFetch = pkgs.writeShellApplication {
     name = "fajita-fetch";
-    runtimeInputs = with pkgs; [ fastfetch ncurses ];
+    runtimeInputs = with pkgs; [
+      fastfetch
+      ncurses
+    ];
     text = ''
       columns="''${COLUMNS:-}"
       if [[ ! "$columns" =~ ^[0-9]+$ ]]; then
@@ -91,9 +94,12 @@ in
     package = null;
     profiles.default = {
       id = 0;
-      userChrome = builtins.readFile "${pkgs.mobile-config-firefox}/userChrome.css"
-        + "\n" + builtins.readFile ../../packages/orion-chrome/urlbar-view-mobile.css
-        + "\n" + builtins.readFile ../../packages/orion-chrome/toolbar-mobile.css;
+      userChrome =
+        builtins.readFile "${pkgs.mobile-config-firefox}/userChrome.css"
+        + "\n"
+        + builtins.readFile ../../packages/orion-chrome/urlbar-view-mobile.css
+        + "\n"
+        + builtins.readFile ../../packages/orion-chrome/toolbar-mobile.css;
       userContent = builtins.readFile "${pkgs.mobile-config-firefox}/userContent.css";
     };
   };
@@ -106,62 +112,59 @@ in
   # Target: ~/.config/mozilla/firefox/default/chrome/utils/
   # (home-manager already owns ~/.config/mozilla/firefox/default/chrome/ via
   # the userChrome entry above; these home.file entries coexist with it.)
-  home.file = let
-    utils = "${pkgs.fx-autoconfig}/profile/chrome/utils";
-  in {
-    ".config/mozilla/firefox/default/chrome/utils/chrome.manifest".source =
-      "${utils}/chrome.manifest";
-    ".config/mozilla/firefox/default/chrome/utils/boot.sys.mjs".source =
-      "${utils}/boot.sys.mjs";
-    ".config/mozilla/firefox/default/chrome/utils/fs.sys.mjs".source =
-      "${utils}/fs.sys.mjs";
-    ".config/mozilla/firefox/default/chrome/utils/utils.sys.mjs".source =
-      "${utils}/utils.sys.mjs";
-    ".config/mozilla/firefox/default/chrome/utils/uc_api.sys.mjs".source =
-      "${utils}/uc_api.sys.mjs";
-    ".config/mozilla/firefox/default/chrome/utils/module_loader.mjs".source =
-      "${utils}/module_loader.mjs";
+  home.file =
+    let
+      utils = "${pkgs.fx-autoconfig}/profile/chrome/utils";
+    in
+    {
+      ".config/mozilla/firefox/default/chrome/utils/chrome.manifest".source = "${utils}/chrome.manifest";
+      ".config/mozilla/firefox/default/chrome/utils/boot.sys.mjs".source = "${utils}/boot.sys.mjs";
+      ".config/mozilla/firefox/default/chrome/utils/fs.sys.mjs".source = "${utils}/fs.sys.mjs";
+      ".config/mozilla/firefox/default/chrome/utils/utils.sys.mjs".source = "${utils}/utils.sys.mjs";
+      ".config/mozilla/firefox/default/chrome/utils/uc_api.sys.mjs".source = "${utils}/uc_api.sys.mjs";
+      ".config/mozilla/firefox/default/chrome/utils/module_loader.mjs".source =
+        "${utils}/module_loader.mjs";
 
-    # touch-spike: log touch events on the nav bar + tab strip to
-    # /tmp/ff-touch-spike.log so we can verify the loader is active and
-    # measure real touch coordinates on the phone screen.
-    ".config/mozilla/firefox/default/chrome/JS/touch-spike.uc.mjs".source =
-      ../../packages/orion-chrome/js/touch-spike.uc.mjs;
+      # touch-spike: log touch events on the nav bar + tab strip to
+      # /tmp/ff-touch-spike.log so we can verify the loader is active and
+      # measure real touch coordinates on the phone screen.
+      ".config/mozilla/firefox/default/chrome/JS/touch-spike.uc.mjs".source =
+        ../../packages/orion-chrome/js/touch-spike.uc.mjs;
 
-    # loader-proof: bare import-time write to /tmp/ff-loader-proof.log so we can
-    # distinguish "loader runs scripts" from "window hook is wrong".
-    ".config/mozilla/firefox/default/chrome/JS/loader-proof.uc.mjs".source =
-      ../../packages/orion-chrome/js/loader-proof.uc.mjs;
+      # loader-proof: bare import-time write to /tmp/ff-loader-proof.log so we can
+      # distinguish "loader runs scripts" from "window hook is wrong".
+      ".config/mozilla/firefox/default/chrome/JS/loader-proof.uc.mjs".source =
+        ../../packages/orion-chrome/js/loader-proof.uc.mjs;
 
-    # urlbar-inspect: DOM geometry inspector for the suggestions panel.
-    # Polls for urlbar open state and dumps BoundingClientRect + computed styles
-    # for every relevant element to /tmp/ff-urlbar-dump.json.
-    ".config/mozilla/firefox/default/chrome/JS/urlbar-inspect.uc.mjs".source =
-      ../../packages/orion-chrome/js/urlbar-inspect.uc.mjs;
+      # urlbar-inspect: DOM geometry inspector for the suggestions panel.
+      # Polls for urlbar open state and dumps BoundingClientRect + computed styles
+      # for every relevant element to /tmp/ff-urlbar-dump.json.
+      ".config/mozilla/firefox/default/chrome/JS/urlbar-inspect.uc.mjs".source =
+        ../../packages/orion-chrome/js/urlbar-inspect.uc.mjs;
 
-    # tab-grid: Orion-iOS-style full-screen tab grid overlay.
-    # Intercepts #alltabs-button click; renders 2-column card grid with
-    # PageThumbs thumbnails; touch+click events logged to /tmp/ff-grid-touch.log.
-    ".config/mozilla/firefox/default/chrome/JS/tab-grid.uc.mjs".source =
-      ../../packages/orion-chrome/js/tab-grid.uc.mjs;
+      # tab-grid: Orion-iOS-style full-screen tab grid overlay.
+      # Intercepts #alltabs-button click; renders 2-column card grid with
+      # PageThumbs thumbnails; touch+click events logged to /tmp/ff-grid-touch.log.
+      ".config/mozilla/firefox/default/chrome/JS/tab-grid.uc.mjs".source =
+        ../../packages/orion-chrome/js/tab-grid.uc.mjs;
 
-    # urlbar-pill: C1b Orion two-row bottom-bar enhancements — publishes the
-    # measured #nav-bar height as --orion-bar-height (panel re-anchor), injects
-    # the pill favicon, short-domain display when blurred, and the edit-mode
-    # copy-URL button. Logs to /tmp/ff-pill.log.
-    ".config/mozilla/firefox/default/chrome/JS/urlbar-pill.uc.mjs".source =
-      ../../packages/orion-chrome/js/urlbar-pill.uc.mjs;
+      # urlbar-pill: C1b Orion two-row bottom-bar enhancements — publishes the
+      # measured #nav-bar height as --orion-bar-height (panel re-anchor), injects
+      # the pill favicon, short-domain display when blurred, and the edit-mode
+      # copy-URL button. Logs to /tmp/ff-pill.log.
+      ".config/mozilla/firefox/default/chrome/JS/urlbar-pill.uc.mjs".source =
+        ../../packages/orion-chrome/js/urlbar-pill.uc.mjs;
 
-    # Fission-safe content-to-chrome bridge for the scroll-collapse proof.
-    # Actor modules live under JS/ so fx-autoconfig's chrome://userscripts/
-    # manifest mapping can load them in Firefox's content and parent processes.
-    ".config/mozilla/firefox/default/chrome/JS/orion-scroll-register.sys.mjs".source =
-      ../../packages/orion-chrome/js/orion-scroll-register.sys.mjs;
-    ".config/mozilla/firefox/default/chrome/JS/OrionScroll/OrionScrollChild.sys.mjs".source =
-      ../../packages/orion-chrome/js/OrionScroll/OrionScrollChild.sys.mjs;
-    ".config/mozilla/firefox/default/chrome/JS/OrionScroll/OrionScrollParent.sys.mjs".source =
-      ../../packages/orion-chrome/js/OrionScroll/OrionScrollParent.sys.mjs;
-  };
+      # Fission-safe content-to-chrome bridge for the scroll-collapse proof.
+      # Actor modules live under JS/ so fx-autoconfig's chrome://userscripts/
+      # manifest mapping can load them in Firefox's content and parent processes.
+      ".config/mozilla/firefox/default/chrome/JS/orion-scroll-register.sys.mjs".source =
+        ../../packages/orion-chrome/js/orion-scroll-register.sys.mjs;
+      ".config/mozilla/firefox/default/chrome/JS/OrionScroll/OrionScrollChild.sys.mjs".source =
+        ../../packages/orion-chrome/js/OrionScroll/OrionScrollChild.sys.mjs;
+      ".config/mozilla/firefox/default/chrome/JS/OrionScroll/OrionScrollParent.sys.mjs".source =
+        ../../packages/orion-chrome/js/OrionScroll/OrionScrollParent.sys.mjs;
+    };
 
   # Route image types at GNOME's image viewer (Loupe). Without this, HEIC/AVIF
   # opened in Mimick (the Immich client) and WebP in Gradia (a screenshot tool)
@@ -173,7 +176,8 @@ in
       let
         loupe = "org.gnome.Loupe.desktop";
         firefox = "firefox.desktop";
-      in {
+      in
+      {
         "text/html" = firefox;
         "x-scheme-handler/http" = firefox;
         "x-scheme-handler/https" = firefox;

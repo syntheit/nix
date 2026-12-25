@@ -159,8 +159,10 @@ in
 
     systemd.services.elliot = {
       description = "Elliot Telegram monitoring bot";
-      after = [ "network-online.target" ]
-        ++ lib.optional config.virtualisation.docker.enable "docker.service";
+      after = [
+        "network-online.target"
+      ]
+      ++ lib.optional config.virtualisation.docker.enable "docker.service";
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
 
@@ -202,7 +204,8 @@ in
 
         ReadWritePaths = [
           cfg.dataDir
-        ] ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
+        ]
+        ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock";
 
         SupplementaryGroups = lib.optional config.virtualisation.docker.enable "docker";
         EnvironmentFile =

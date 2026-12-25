@@ -24,8 +24,15 @@ let
   # swift roams (cafe wifi) -> mosh; the LAN machines talk over plain ssh.
   # harbor and bedrock are remote for everyone, so they are always mosh.
   # fajita is a roaming phone on Tailscale -> always mosh (survives cell/wifi handoff).
-  transportFor = target:
-    if hostName == "swift" || target == "swift" || target == "harbor" || target == "bedrock" || target == "fajita" then
+  transportFor =
+    target:
+    if
+      hostName == "swift"
+      || target == "swift"
+      || target == "harbor"
+      || target == "bedrock"
+      || target == "fajita"
+    then
       "mosh"
     else
       "ssh";
@@ -79,7 +86,10 @@ let
   sessionFns = lib.concatStringsSep "\n" (lib.mapAttrsToList mkSessionFn sessionHosts);
   sessionCheat = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (
-      letter: target: "  ${letter} / ${letter} work        ${target} session (${if target == hostName then "local" else transportFor target})"
+      letter: target:
+      "  ${letter} / ${letter} work        ${target} session (${
+          if target == hostName then "local" else transportFor target
+        })"
     ) sessionHosts
   );
 
@@ -146,143 +156,142 @@ in
     '';
 
     initContent = ''
-      # --- Options ---
-      setopt auto_cd              # Type a directory name to cd into it
-      setopt auto_pushd           # cd pushes onto directory stack
-      setopt pushd_ignore_dups    # No duplicates in dir stack
-      setopt pushd_silent         # Don't print dir stack after pushd/popd
-      setopt interactive_comments # Allow comments in interactive shell
-      setopt hist_ignore_all_dups # Remove older duplicates from history
-      setopt prompt_subst
+            # --- Options ---
+            setopt auto_cd              # Type a directory name to cd into it
+            setopt auto_pushd           # cd pushes onto directory stack
+            setopt pushd_ignore_dups    # No duplicates in dir stack
+            setopt pushd_silent         # Don't print dir stack after pushd/popd
+            setopt interactive_comments # Allow comments in interactive shell
+            setopt hist_ignore_all_dups # Remove older duplicates from history
+            setopt prompt_subst
 
-      # --- Completion styling ---
-      zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=* l:|=*'
-      zstyle ':completion:*:default' list-colors ''${(s.:.)LS_COLORS}
-      zstyle ':completion:*' menu select
-      zstyle ':completion:*' special-dirs true
-      zstyle ':completion:*' squeeze-slashes true
-      zstyle ':completion:*:descriptions' format '[%d]'
-      zstyle ':completion:*' group-name ""
-      zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
-      zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+            # --- Completion styling ---
+            zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=* l:|=*'
+            zstyle ':completion:*:default' list-colors ''${(s.:.)LS_COLORS}
+            zstyle ':completion:*' menu select
+            zstyle ':completion:*' special-dirs true
+            zstyle ':completion:*' squeeze-slashes true
+            zstyle ':completion:*:descriptions' format '[%d]'
+            zstyle ':completion:*' group-name ""
+            zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*=0=01;31'
+            zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
 
-      # --- fzf-tab config ---
-      zstyle ':fzf-tab:*' fzf-flags --height=40% --layout=reverse
-      zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
-      zstyle ':fzf-tab:complete:ls:*' fzf-preview 'eza -1 --color=always $realpath'
+            # --- fzf-tab config ---
+            zstyle ':fzf-tab:*' fzf-flags --height=40% --layout=reverse
+            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+            zstyle ':fzf-tab:complete:ls:*' fzf-preview 'eza -1 --color=always $realpath'
 
-      # --- Keybindings ---
-      # History substring search - up/down arrows
-      bindkey '^[[A' history-substring-search-up
-      bindkey '^[[B' history-substring-search-down
-      HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='none'
-      HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='none'
+            # --- Keybindings ---
+            # History substring search - up/down arrows
+            bindkey '^[[A' history-substring-search-up
+            bindkey '^[[B' history-substring-search-down
+            HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='none'
+            HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='none'
 
-      bindkey '^[[1;5C' forward-word      # Ctrl+Right
-      bindkey '^[[1;5D' backward-word     # Ctrl+Left
-      bindkey '^H' backward-kill-word     # Ctrl+Backspace
+            bindkey '^[[1;5C' forward-word      # Ctrl+Right
+            bindkey '^[[1;5D' backward-word     # Ctrl+Left
+            bindkey '^H' backward-kill-word     # Ctrl+Backspace
 
-      # Sudo widget - double ESC to toggle sudo prefix
-      sudo-command-line() {
-        [[ -z $BUFFER ]] && zle up-history
-        if [[ $BUFFER == sudo\ * ]]; then
-          LBUFFER="''${LBUFFER#sudo }"
-        else
-          LBUFFER="sudo $LBUFFER"
-        fi
-      }
-      zle -N sudo-command-line
-      bindkey '\e\e' sudo-command-line
+            # Sudo widget - double ESC to toggle sudo prefix
+            sudo-command-line() {
+              [[ -z $BUFFER ]] && zle up-history
+              if [[ $BUFFER == sudo\ * ]]; then
+                LBUFFER="''${LBUFFER#sudo }"
+              else
+                LBUFFER="sudo $LBUFFER"
+              fi
+            }
+            zle -N sudo-command-line
+            bindkey '\e\e' sudo-command-line
 
-      # --- Remote dev shortcuts (generated per-host from sessionHosts) ---
-      # <letter> [name] — open/attach tmux session <name> on that host.
-      #   default session "1"; name = dir under ~/Projects auto-cds; "nix" -> ~/nix
-      # Transport per host: swift uses mosh (it roams); LAN machines use ssh;
-      # harbor is always mosh. The letter for the host you're on opens a local session.
-      ${sessionFns}
+            # --- Remote dev shortcuts (generated per-host from sessionHosts) ---
+            # <letter> [name] — open/attach tmux session <name> on that host.
+            #   default session "1"; name = dir under ~/Projects auto-cds; "nix" -> ~/nix
+            # Transport per host: swift uses mosh (it roams); LAN machines use ssh;
+            # harbor is always mosh. The letter for the host you're on opens a local session.
+            ${sessionFns}
 
-      # rebuild [switch|boot|build|...] [args] — rebuild this host from ~/nix.
-      # Default action is switch; extra args pass through to the rebuild command.
-      rebuild() {
-        local action="''${1:-switch}"
-        (( $# )) && shift
-        ${rebuildCmd}
-      }
+            # rebuild [switch|boot|build|...] [args] — rebuild this host from ~/nix.
+            # Default action is switch; extra args pass through to the rebuild command.
+            rebuild() {
+              local action="''${1:-switch}"
+              (( $# )) && shift
+              ${rebuildCmd}
+            }
 
-      cheat() {
-        cat <<'CHEAT'
-  ── Remote Dev (from ${hostName}) ───────────────────
-${sessionCheat}
-  <letter> [name]   default session "1"; name = dir in ~/Projects (auto-cd)
-  Shift+Cmd+X       screenshot → harbor:~/screenshots/swift/
+            cheat() {
+              cat <<'CHEAT'
+        ── Remote Dev (from ${hostName}) ───────────────────
+      ${sessionCheat}
+        <letter> [name]   default session "1"; name = dir in ~/Projects (auto-cd)
+        Shift+Cmd+X       screenshot → harbor:~/screenshots/swift/
 
-  ── Tmux (no prefix needed) ─────────────────────────
-  Alt-h/j/k/l       navigate panes
-  Alt-H/J/K/L       resize panes
-  Alt-v             split vertical
-  Alt--             split horizontal
-  Alt-t             new window (tab)
-  Alt-1..9          switch to window N
-  Alt-0             switch to window 10
-  Alt-n / Alt-p     next / prev window
-  Alt-w             close pane
-  Alt-f             toggle pane fullscreen
-  Ctrl-Space [      scroll mode (q to exit)
+        ── Tmux (no prefix needed) ─────────────────────────
+        Alt-h/j/k/l       navigate panes
+        Alt-H/J/K/L       resize panes
+        Alt-v             split vertical
+        Alt--             split horizontal
+        Alt-t             new window (tab)
+        Alt-1..9          switch to window N
+        Alt-0             switch to window 10
+        Alt-n / Alt-p     next / prev window
+        Alt-w             close pane
+        Alt-f             toggle pane fullscreen
+        Ctrl-Space [      scroll mode (q to exit)
 
-  ── Dev Servers (from Air browser) ──────────────────
-  http://harbor:PORT    any port, auto-exposed via Tailscale
-  Dev servers must bind to 0.0.0.0 (not 127.0.0.1)
+        ── Dev Servers (from Air browser) ──────────────────
+        http://harbor:PORT    any port, auto-exposed via Tailscale
+        Dev servers must bind to 0.0.0.0 (not 127.0.0.1)
 
-  ── Emergency ───────────────────────────────────────
-  emergency-push              push all dirty repos
-  emergency-push my-app       push one repo
+        ── Emergency ───────────────────────────────────────
+        emergency-push              push all dirty repos
+        emergency-push my-app       push one repo
 
-  ── Nix ─────────────────────────────────────────────
-  rebuild [action]            rebuild ${hostName} from ~/nix (default: switch)
+        ── Nix ─────────────────────────────────────────────
+        rebuild [action]            rebuild ${hostName} from ~/nix (default: switch)
 
-  ── Project Setup ───────────────────────────────────
-  echo "use flake" > .envrc && direnv allow
-CHEAT
-      }
+        ── Project Setup ───────────────────────────────────
+        echo "use flake" > .envrc && direnv allow
+      CHEAT
+            }
 
-      # --- Cursor shape (blinking underline) ---
-      printf '\e[3 q'
+            # --- Cursor shape (blinking underline) ---
+            printf '\e[3 q'
 
-      # --- Transient prompt ---
-      # After pressing Enter, previous prompts collapse to a minimal ❯
-      # Keeps scrollback clean: just commands and output, no prompt noise
-      zle-line-init() {
-        emulate -L zsh
-        [[ $CONTEXT == start ]] || return 0
+            # --- Transient prompt ---
+            # After pressing Enter, previous prompts collapse to a minimal ❯
+            # Keeps scrollback clean: just commands and output, no prompt noise
+            zle-line-init() {
+              emulate -L zsh
+              [[ $CONTEXT == start ]] || return 0
 
-        printf '\e[3 q'
+              printf '\e[3 q'
 
-        while true; do
-          zle .recursive-edit
-          local -i ret=$?
-          [[ $ret == 0 && $KEYS == $'\4' ]] || break
-          [[ -o ignore_eof ]] || exit 0
-        done
+              while true; do
+                zle .recursive-edit
+                local -i ret=$?
+                [[ $ret == 0 && $KEYS == $'\4' ]] || break
+                [[ -o ignore_eof ]] || exit 0
+              done
 
-        local saved_prompt=$PROMPT
-        local saved_rprompt=$RPROMPT
-        PROMPT='%(?.%F{green}❯%f .%F{red}❯%f )'
-        RPROMPT=""
-        zle .reset-prompt
-        PROMPT=$saved_prompt
-        RPROMPT=$saved_rprompt
+              local saved_prompt=$PROMPT
+              local saved_rprompt=$RPROMPT
+              PROMPT='%(?.%F{green}❯%f .%F{red}❯%f )'
+              RPROMPT=""
+              zle .reset-prompt
+              PROMPT=$saved_prompt
+              RPROMPT=$saved_rprompt
 
-        if (( ret )); then
-          zle .send-break
-        else
-          zle .accept-line
-        fi
-        return ret
-      }
-      zle -N zle-line-init
+              if (( ret )); then
+                zle .send-break
+              else
+                zle .accept-line
+              fi
+              return ret
+            }
+            zle -N zle-line-init
     '';
   };
-
 
   # nix-index for command-not-found package suggestions (uses pre-built database)
   programs.nix-index = {
@@ -408,13 +417,15 @@ CHEAT
   home.sessionVariables = {
     MANPAGER = "sh -c 'col -bx | bat -l man -p'";
     MANROFFOPT = "-c";
-    NIX_BUILD_SHELL = toString (pkgs.writeShellScript "nix-shell-zsh" ''
-      if [ "$1" = "--rcfile" ]; then
-        source "$2"
-        exec zsh
-      fi
-      exec zsh "$@"
-    '');
+    NIX_BUILD_SHELL = toString (
+      pkgs.writeShellScript "nix-shell-zsh" ''
+        if [ "$1" = "--rcfile" ]; then
+          source "$2"
+          exec zsh
+        fi
+        exec zsh "$@"
+      ''
+    );
   };
 
   # Extra completion definitions for hundreds of commands

@@ -53,7 +53,10 @@
       volumes = [
         "/arespool/appdata/pelican/panel-data:/pelican-data"
       ];
-      dependsOn = [ "pelican_db" "pelican_cache" ];
+      dependsOn = [
+        "pelican_db"
+        "pelican_cache"
+      ];
       extraOptions = [
         "--network=pelican_default"
         "--add-host=host.docker.internal:host-gateway"

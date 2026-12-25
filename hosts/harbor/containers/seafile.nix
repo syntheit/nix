@@ -28,7 +28,10 @@
         # tmpfiles/httptemp, so they must share one filesystem (EXDEV otherwise)
         "/platapool/seafile/seafile-data:/shared/seafile/seafile-data"
       ];
-      dependsOn = [ "seafile_db" "seafile_redis" ];
+      dependsOn = [
+        "seafile_db"
+        "seafile_redis"
+      ];
       extraOptions = [ "--network=seafile_default" ];
     };
 
@@ -60,7 +63,10 @@
 
   # platapool datasets are mounted by zfs-mount.service, not fstab
   systemd.services.docker-seafile = {
-    after = [ "docker-networks.service" "zfs-mount.service" ];
+    after = [
+      "docker-networks.service"
+      "zfs-mount.service"
+    ];
     # Never start on an empty store: if platapool/seafile isn't mounted, docker
     # would bind the bare mountpoint dir and Seafile would see no libraries.
     preStart = ''

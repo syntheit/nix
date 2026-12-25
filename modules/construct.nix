@@ -1,7 +1,12 @@
 # Construct — Daniel's life-OS web app.
 # Next.js (standalone) backed by SQLite. Auth via Better Auth.
 # Iteration loop: edit → `construct-rebuild` → done.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.construct;
@@ -176,7 +181,10 @@ in
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
-        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
         RestrictNamespaces = true;
         LockPersonality = true;
       };

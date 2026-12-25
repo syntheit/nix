@@ -22,5 +22,8 @@ stdenv.mkDerivation {
       $src/*.swift
   '';
   installPhase = "mkdir -p $out/bin; cp wallpaper-cycle $out/bin/";
-  meta.platforms = [ "aarch64-darwin" "x86_64-darwin" ];
+  meta.platforms = [
+    "aarch64-darwin"
+    "x86_64-darwin"
+  ];
 }

@@ -26,14 +26,20 @@ let
     allow_signups = false;
     temperature_command = cfg.temperatureCommand;
     jellyfin =
-      if cfg.jellyfin.enable then {
-        url = cfg.jellyfin.url;
-        api_key_file = cfg.jellyfin.apiKeyFile;
-      } else null;
+      if cfg.jellyfin.enable then
+        {
+          url = cfg.jellyfin.url;
+          api_key_file = cfg.jellyfin.apiKeyFile;
+        }
+      else
+        null;
     minecraft =
-      if cfg.minecraft.enable then {
-        address = cfg.minecraft.address;
-      } else null;
+      if cfg.minecraft.enable then
+        {
+          address = cfg.minecraft.address;
+        }
+      else
+        null;
   };
 in
 {
@@ -139,10 +145,17 @@ in
       # The config is read once at start, from a path that never changes.
       restartTriggers = [ configJson ];
 
-      path = lib.optional dockerEnabled config.virtualisation.docker.package
+      path =
+        lib.optional dockerEnabled config.virtualisation.docker.package
         ++ lib.optional config.boot.zfs.enabled pkgs.zfs
         ++ lib.optional (cfg.nvidiaPackage != null) cfg.nvidiaPackage
-        ++ lib.optionals (cfg.temperatureCommand != "") [ pkgs.bash pkgs.openssh pkgs.iproute2 pkgs.coreutils pkgs.gawk ];
+        ++ lib.optionals (cfg.temperatureCommand != "") [
+          pkgs.bash
+          pkgs.openssh
+          pkgs.iproute2
+          pkgs.coreutils
+          pkgs.gawk
+        ];
 
       serviceConfig = {
         Type = "simple";
@@ -164,7 +177,10 @@ in
         RestrictSUIDSGID = true;
 
         # Read /proc and /sys for health metrics
-        ReadOnlyPaths = [ "/proc" "/sys" ];
+        ReadOnlyPaths = [
+          "/proc"
+          "/sys"
+        ];
 
         # Docker socket access for container listing
         SupplementaryGroups = lib.optional dockerEnabled "docker";

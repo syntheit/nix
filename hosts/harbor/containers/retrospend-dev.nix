@@ -15,7 +15,10 @@
         "retrospend_dev_uploads:/data/uploads"
         "retrospend_dev_exports:/data/exports"
       ];
-      dependsOn = [ "retrospend_dev_postgres" "retrospend_dev_sidecar" ];
+      dependsOn = [
+        "retrospend_dev_postgres"
+        "retrospend_dev_sidecar"
+      ];
       extraOptions = [ "--network=retrospend_dev" ];
     };
     retrospend_dev_sidecar = {
@@ -42,13 +45,16 @@
     };
   };
 
-  systemd.services.docker-retrospend_dev_postgres.preStart =
-    "${pkgs.docker}/bin/docker network create retrospend_dev || true";
+  systemd.services.docker-retrospend_dev_postgres.preStart = "${pkgs.docker}/bin/docker network create retrospend_dev || true";
 
   # Nightly dump of the dev DB, kept 14 days (it holds real data while in use).
   systemd.services.retrospend-dev-backup = {
     serviceConfig.Type = "oneshot";
-    path = [ pkgs.docker pkgs.coreutils pkgs.findutils ];
+    path = [
+      pkgs.docker
+      pkgs.coreutils
+      pkgs.findutils
+    ];
     script = ''
       dir=/var/backups/retrospend-dev
       mkdir -p "$dir"

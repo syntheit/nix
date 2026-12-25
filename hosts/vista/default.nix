@@ -82,7 +82,10 @@
   # by the fleet migration. The malli tailnet lives entirely INSIDE the
   # headscale nspawn (its own tailscaled), so the two never collide.
   services.tailscale.enable = true;
-  networking.firewall.trustedInterfaces = [ "tailscale0" "wg0" ];
+  networking.firewall.trustedInterfaces = [
+    "tailscale0"
+    "wg0"
+  ];
 
   # Docker-published ports (invidious :3000, zot :5001) are DNAT'd before the
   # INPUT chain, so the rules above never see them and the LAN could reach
@@ -124,7 +127,10 @@
     nodeIP = "100.96.21.56";
     serverAddr = "https://100.69.189.42:6443";
     # 160 ms from the other two: leading from here slows every API call there.
-    yieldLeadershipTo = [ "100.69.189.42" "100.109.63.87" ];
+    yieldLeadershipTo = [
+      "100.69.189.42"
+      "100.109.63.87"
+    ];
   };
 
   # ── WireGuard link to conduit (fleet control-plane relay) ─────────────────

@@ -13,8 +13,7 @@ let
       # `or prev.<pkg>` fallback keeps nixpkgs on platforms that flake skips.
       claude-code =
         inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}.claude-code or prev.claude-code;
-      opencode =
-        inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}.opencode or prev.opencode;
+      opencode = inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}.opencode or prev.opencode;
       # Hyprland 0.57 runs its main thread SCHED_RR via rtkit under RLIMIT_RTTIME
       # (150 ms soft / 200 ms hard). A single kernel call that busy-runs past the
       # soft limit, like an NVIDIA DisplayPort modeset when the monitors power back
@@ -122,7 +121,11 @@ let
           # Preserve meta (mainProgram = "paloma") so the desktop entry resolves.
           inherit (final.paloma) meta;
         };
-        mimick = (import ../packages { inherit lib; pkgs = pkgsDefault; }).mimick;
+        mimick =
+          (import ../packages {
+            inherit lib;
+            pkgs = pkgsDefault;
+          }).mimick;
       };
   };
 in

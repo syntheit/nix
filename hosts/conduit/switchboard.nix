@@ -15,15 +15,25 @@
 #   - The NUC peer is added at runtime by its own oneshot unit (`wg set`), NOT
 #     through networking.wg-quick, because wg-quick-wg0 has no reload and
 #     changing its config restarts wg0 (drops harbor, vista, everything).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.malli.conduit;
-  svc = _: lib.mkOption {
-    type = lib.types.enum [ "vista" "nuc" ];
-    default = "vista";
-    description = "Which host conduit relays this service to.";
-  };
+  svc =
+    _:
+    lib.mkOption {
+      type = lib.types.enum [
+        "vista"
+        "nuc"
+      ];
+      default = "vista";
+      description = "Which host conduit relays this service to.";
+    };
   wg = "${pkgs.wireguard-tools}/bin/wg";
 in
 {
@@ -58,7 +68,10 @@ in
       after = [ "wg-quick-wg0.service" ];
       requires = [ "wg-quick-wg0.service" ];
       partOf = [ "wg-quick-wg0.service" ];
-      wantedBy = [ "wg-quick-wg0.service" "multi-user.target" ];
+      wantedBy = [
+        "wg-quick-wg0.service"
+        "multi-user.target"
+      ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;

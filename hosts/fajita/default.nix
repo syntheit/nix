@@ -8,8 +8,7 @@
   ...
 }:
 let
-  localFajitaPackage = project:
-    project.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  localFajitaPackage = project: project.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 {
   imports = [
@@ -21,9 +20,9 @@ in
     ./clocks-alarm.nix
     ./pwas.nix
     ./sensors.nix
-    ./cursor.nix   # hide the phantom mouse pointer on this touch-only device
-    ./camera.nix   # camera bring-up (tools/tuning/AF) — see CAMERA_PLAN.md
-    ./theme.nix    # Marble GNOME Shell theme (accent + dark/light defined there)
+    ./cursor.nix # hide the phantom mouse pointer on this touch-only device
+    ./camera.nix # camera bring-up (tools/tuning/AF) — see CAMERA_PLAN.md
+    ./theme.nix # Marble GNOME Shell theme (accent + dark/light defined there)
     ./quick-settings.nix # declarative Android-style quick-settings layout/actions
     ./waydroid.nix # Waydroid on-demand app layer — see ~/fajita-notes/waydroid-apps.md
     ./battery-logger.nix # always-on power sampler → /var/lib/battery-log
@@ -106,8 +105,8 @@ in
     user = "daniel";
   };
 
-  programs.calls.enable = true;       # telephony UI (GNOME Calls)
-  hardware.sensor.iio.enable = true;  # iio-sensor-proxy → rotation/ALS
+  programs.calls.enable = true; # telephony UI (GNOME Calls)
+  hardware.sensor.iio.enable = true; # iio-sensor-proxy → rotation/ALS
 
   # KERNEL: sdm845-mainline curated tree (what pmOS ships) instead of the
   # mwlaboratories linux-next snapshot. Fixes mic capture (Q6/SLIMbus TX was
@@ -115,7 +114,9 @@ in
   # (upstream /delete-node/s it). See packages/fajita-kernel/default.nix.
   # NOTE: kernel changes need a boot.img REFLASH, not just s-t-c boot.
   # (mkForce: the sdm845-mainline family module pins its kernel at normal priority.)
-  mobile.boot.stage-1.kernel.package = lib.mkForce (pkgs.callPackage ../../packages/fajita-kernel { });
+  mobile.boot.stage-1.kernel.package = lib.mkForce (
+    pkgs.callPackage ../../packages/fajita-kernel { }
+  );
 
   # Pull in linux-firmware so the kernel can load /lib/firmware/qcom/a630_sqe.fw
   # and friends. Without this, GPU init fails (-2 ENOENT) and Phosh can't start
@@ -202,7 +203,10 @@ in
 
   # Don't let NetworkManager grab the USB-OTG gadget interface — Phosh's net
   # check gets confused, and we want gadget for ssh-over-USB anyway.
-  networking.networkmanager.unmanaged = [ "rndis0" "usb0" ];
+  networking.networkmanager.unmanaged = [
+    "rndis0"
+    "usb0"
+  ];
 
   # Silent boot + splash so the phone looks like a phone, not a server
   mobile.beautification = {
@@ -253,11 +257,13 @@ in
   # DOES display on this panel — with no flip to stall on. Shadow the plugin dir
   # (NixOS points /etc/plymouth/plugins at the package's lib/plymouth) with a
   # mirror that drops the DRM renderer, so plymouth selects fbdev.
-  environment.etc."plymouth/plugins".source = lib.mkForce (pkgs.runCommand "plymouth-plugins-fbdev" { } ''
-    cp -rs ${config.boot.plymouth.package}/lib/plymouth $out
-    chmod -R u+w $out
-    rm -f $out/renderers/drm.so
-  '');
+  environment.etc."plymouth/plugins".source = lib.mkForce (
+    pkgs.runCommand "plymouth-plugins-fbdev" { } ''
+      cp -rs ${config.boot.plymouth.package}/lib/plymouth $out
+      chmod -R u+w $out
+      rm -f $out/renderers/drm.so
+    ''
+  );
 
   # ── Phase 2: the boot.img-resident early stages (needs a REFLASH) ─────────
   # Stage-1 (initrd) mruby splash logo. mobile-nixos renders this SVG as a big
@@ -396,19 +402,22 @@ in
     enable = true;
     powerOnBoot = true;
     settings.General = {
-      Experimental = true;     # battery reporting, LE audio
+      Experimental = true; # battery reporting, LE audio
       FastConnectable = true;
     };
   };
   services.pipewire.wireplumber.extraConfig.bluez = {
     "monitor.bluez.properties" = {
-      "bluez5.enable-sbc-xq" = true;        # higher-bitrate SBC variant
-      "bluez5.enable-msbc" = true;          # wideband speech for HFP calls
-      "bluez5.enable-hw-volume" = true;     # let the headset handle volume
+      "bluez5.enable-sbc-xq" = true; # higher-bitrate SBC variant
+      "bluez5.enable-msbc" = true; # wideband speech for HFP calls
+      "bluez5.enable-hw-volume" = true; # let the headset handle volume
       "bluez5.roles" = [
-        "hsp_hs" "hsp_ag"
-        "hfp_hf" "hfp_ag"
-        "a2dp_sink" "a2dp_source"
+        "hsp_hs"
+        "hsp_ag"
+        "hfp_hf"
+        "hfp_ag"
+        "a2dp_sink"
+        "a2dp_source"
       ];
     };
   };
@@ -498,7 +507,13 @@ in
   fileSystems."/mnt/vendor/persist" = {
     device = "/dev/disk/by-partlabel/persist";
     fsType = "ext4";
-    options = [ "ro" "nosuid" "nodev" "noexec" "nofail" ];
+    options = [
+      "ro"
+      "nosuid"
+      "nodev"
+      "noexec"
+      "nofail"
+    ];
   };
 
   # SDM845 mainline has a broken s2idle path — the phone goes to sleep fine
@@ -569,7 +584,10 @@ in
   # the drivers line is kept for that day.
   services.printing = {
     enable = false;
-    drivers = with pkgs; [ gutenprint hplip ];
+    drivers = with pkgs; [
+      gutenprint
+      hplip
+    ];
   };
 
   systemd.targets.sleep.enable = false;
@@ -602,7 +620,10 @@ in
   # if no cable is plugged at boot the UDC never binds, and there's no
   # stage-2 service to re-bind on hot-plug. This service owns the gadget at
   # runtime. NCM (modern CDC class) instead of RNDIS for the Linux host.
-  boot.kernelModules = [ "libcomposite" "usb_f_ncm" ];
+  boot.kernelModules = [
+    "libcomposite"
+    "usb_f_ncm"
+  ];
 
   # Switch msm/drm from legacy MDP5 to modern DPU display driver. SDM845 still
   # defaults to MDP5 in mainline (`msm.prefer_mdp5=Y`) for historical reasons.
@@ -610,12 +631,18 @@ in
   # attention; MDP5 is in maintenance mode. This pairs with the GPU min_freq
   # udev pin for the smoothest Phosh animation we can squeeze out of this kernel.
   # Refs: LWN 957064 (migration path), dri-devel discussion of prefer_mdp5.
-  boot.kernelParams = [ "msm.prefer_mdp5=0" "plymouth.debug" ];
+  boot.kernelParams = [
+    "msm.prefer_mdp5=0"
+    "plymouth.debug"
+  ];
 
   systemd.services.usb-gadget = {
     description = "USB gadget (CDC-NCM) for ssh-over-USB";
     wantedBy = [ "multi-user.target" ];
-    after = [ "sys-kernel-config.mount" "systemd-modules-load.service" ];
+    after = [
+      "sys-kernel-config.mount"
+      "systemd-modules-load.service"
+    ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
@@ -817,15 +844,18 @@ in
     # restart to fall back to stock engine behavior.
     IBUS_TYPING_BOOSTER_OSK_NO_PREEDIT = "1"; # commit chars directly, no underlined preedit
     IBUS_TYPING_BOOSTER_OSK_AUTOCORRECT = "1"; # auto-fix OOV words on space/punct, learn on re-type
-    IBUS_TYPING_BOOSTER_OSK_GESTURE = "1";    # swipe-typing decoder (rev 10 engine half)
+    IBUS_TYPING_BOOSTER_OSK_GESTURE = "1"; # swipe-typing decoder (rev 10 engine half)
     # Spatial autocorrect (rev 11 engine half — tap-coordinate rescoring against the
     # AOSP frequency DBs). Kill switch: set to "0"/unset + restart ibus to fall back
     # to the string-only legacy autocorrect. See packages/aosp-freq-dict.
     IBUS_TYPING_BOOSTER_OSK_SPATIAL = "1";
     # Colon-separated read-only AOSP freq DBs (en_US + es-with-voseo) the spatial
     # rescorer reads as a frequency prior. Unset = spatial-only / legacy fallback.
-    IBUS_TYPING_BOOSTER_REFERENCE_DB =
-      "${pkgs.callPackage ../../packages/aosp-freq-dict { }}/share/aosp-freq-dict/en_US.db:${pkgs.callPackage ../../packages/aosp-freq-dict { }}/share/aosp-freq-dict/es.db";
+    IBUS_TYPING_BOOSTER_REFERENCE_DB = "${
+      pkgs.callPackage ../../packages/aosp-freq-dict { }
+    }/share/aosp-freq-dict/en_US.db:${
+      pkgs.callPackage ../../packages/aosp-freq-dict { }
+    }/share/aosp-freq-dict/es.db";
   };
   # NB: do NOT set GTK_IM_MODULE here. GNOME Shell speaks to IBus over its own
   # D-Bus API; setting GTK_IM_MODULE/QT_IM_MODULE/XMODIFIERS breaks the built-in
@@ -859,7 +889,10 @@ in
       # Both behaviors are env-gated (see sessionVariables) — unset env =
       # bone-stock engine, which is also the emergency kill switch.
       (pkgs.ibus-engines.typing-booster.override {
-        langs = [ "en-us" "es-ar" ];
+        langs = [
+          "en-us"
+          "es-ar"
+        ];
         typing-booster =
           (pkgs.ibus-engines.typing-booster-unwrapped.override {
             # The engine's spellcheck/suggestion layer needs a Python backend
@@ -914,122 +947,125 @@ in
   # auto-dim + screen-off are enabled. Suspend stays disabled (broken s2idle) —
   # we only blank the display, never suspend the system.
   programs.dconf.enable = true;
-  programs.dconf.profiles.user.databases = [{
-    settings = with lib.gvariant; {
-      "org/gnome/desktop/session" = {
-        idle-delay = mkUint32 120;   # blank the display after 2 min idle
+  programs.dconf.profiles.user.databases = [
+    {
+      settings = with lib.gvariant; {
+        "org/gnome/desktop/session" = {
+          idle-delay = mkUint32 120; # blank the display after 2 min idle
+        };
+        # Force GNOME Shell's built-in OSK on (touch device, no physical keyboard).
+        "org/gnome/desktop/a11y/applications" = {
+          screen-keyboard-enabled = true;
+        };
+        # ibus-typing-booster — the OSK suggestion-strip engine (see
+        # i18n.inputMethod below). Learning data stays on-device in
+        # ~/.local/share/ibus-typing-booster/user.db.
+        "org/freedesktop/ibus/engine/typing-booster" = {
+          dictionary = "en_US,es_AR"; # BOTH live at once; names = .dic files on DICPATH
+          wordpredictions = true;
+          emojipredictions = false; # the OSK has its own emoji panel
+          mincharcomplete = mkInt32 1;
+          tabenable = false;
+          inlinecompletion = mkInt32 0; # strip-only; inline gray preedit is desktop UX
+          lookuptableorientation = mkInt32 0; # horizontal, matches the 3-slot strip
+          pagesize = mkInt32 3; # the strip shows at most 3 anyway
+          autoselectcandidate = mkInt32 0;
+          # suppress stock autocorrect; the engine fork's
+          # smarter autocorrect is live via IBUS_TYPING_BOOSTER_OSK_AUTOCORRECT
+          addspaceoncommit = true; # tap suggestion -> word + trailing space
+          # Learn only correctly-spelled or previously-recorded words: keeps typos
+          # AND password-field garbage out of the learning DB (gnome-shell #6693).
+          # Tradeoff: unknown slang needs a manual first tap before it's learned —
+          # revisit (recordmode=0) if that annoys in practice.
+          recordmode = mkInt32 1;
+          offtherecord = false;
+          candidatesdelaymilliseconds = mkUint32 0; # no anti-flicker delay on a phone
+          # Never forward synthetic arrow-key events for "cursor correction" after
+          # commits: GTK4-on-Wayland drops them silently and the step count is
+          # miscomputed for accented chars (NFD) — net effect was the cursor landing
+          # mid-word after typing past an ignored suggestion (engine lines 5176/10854;
+          # their own docs admit forward_key_event is broken on gtk4-im + gnome-wayland).
+          avoidforwardkeyevent = true;
+        };
+        # Flashlight: enable the torch Quick Settings toggle (packages/gnome-mobile-torch).
+        # It drives /sys/class/leds/{white,yellow}:flash via logind SetBrightness —
+        # no udev rule needed (the LED's :seat: tag is sufficient).
+        "org/gnome/shell" = {
+          disable-user-extensions = false;
+          enabled-extensions = [
+            "torch@vixalien.com"
+            # User Themes — loads the Marble shell theme selected in theme.nix.
+            "user-theme@gnome-shell-extensions.gcampax.github.com"
+            # Waydroid Watcher — force-stop apps on close, stop session on last
+            # window close (checkpoint 6, waydroid.nix).
+            "waydroid-watcher@fajita.local"
+          ];
+        };
+        # gsd-power: dim before blanking, but NEVER suspend (broken s2idle on
+        # SDM845). Power button isn't wired to an action — input wakes the display.
+        "org/gnome/settings-daemon/plugins/power" = {
+          sleep-inactive-battery-type = "nothing";
+          sleep-inactive-ac-type = "nothing";
+          idle-dim = true;
+          power-button-action = "nothing";
+        };
+        # Lock screen behavior + lock screen wallpaper.
+        "org/gnome/desktop/screensaver" = {
+          lock-enabled = true;
+          idle-activation-enabled = true; # lock when the display blanks on idle
+          lock-delay = mkUint32 0; # lock immediately on screen-off
+          picture-uri = "file:///etc/wallpapers/fajita.jpg";
+          picture-options = "zoom";
+        };
+        # UX defaults — dark mode + accent color.
+        "org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
+          gtk-theme = "Adwaita-dark";
+          accent-color = "blue"; # Phosh 0.50+ honors GNOME accent
+          show-battery-percentage = true; # numeric % next to the battery icon
+          clock-format = "12h"; # 12-hour clock; flip to "24h" if preferred
+          clock-show-weekday = true; # weekday in the top bar
+        };
+        # Homescreen wallpaper. Image lives at hosts/fajita/wallpaper.jpg in
+        # this repo, installed to /etc/wallpapers/ via environment.etc below.
+        "org/gnome/desktop/background" = {
+          picture-uri = "file:///etc/wallpapers/fajita.jpg";
+          picture-uri-dark = "file:///etc/wallpapers/fajita.jpg";
+          picture-options = "zoom";
+        };
+        # Ptyxis — touch-scroll fix.
+        #
+        # Root cause: GtkScrolledWindow only activates its CAPTURE-phase pan gesture
+        # (the mechanism behind kinetic/touch-drag scrolling) when may_vscroll=true,
+        # which requires vscrollbar_visible=true. With GTK_POLICY_AUTOMATIC (the default
+        # when scrollbar-policy='system' + overlay-scrolling=true), vscrollbar_visible
+        # is only true when the VTE adjustment.upper > page_size — i.e., only when
+        # there is already scrollback content. At a fresh prompt it is false, so a
+        # finger drag is never intercepted by GtkScrolledWindow's pan gesture; instead
+        # it falls through to VTE's BUBBLE-phase click gesture, which starts text
+        # selection rather than scrolling.
+        #
+        # 'always' → GTK_POLICY_ALWAYS → vscrollbar_visible=TRUE unconditionally →
+        # CAPTURE-phase pan gesture active from the first touch-down, regardless of
+        # how much (or how little) scrollback is present. Kinetic scroll works even
+        # at an empty prompt. The scrollbar is also permanently visible, which is
+        # helpful on a phone where you can't see scroll position otherwise.
+        #
+        # Ref: GtkScrolledWindow source (check_attach_pan_gesture, may_vscroll),
+        # Ptyxis issue #567 ("Scrolling with touch screen no longer works"),
+        # GNOME Console issue #451 ("No longer working on touch devices").
+        "org/gnome/Ptyxis" = {
+          scrollbar-policy = "always";
+        };
+        # Keep Ptyxis as the fallback for apps that request an external terminal.
+        # Relay is the daily terminal, but it is not a drop-in `command …` launcher.
+        "org/gnome/desktop/default-applications/terminal" = {
+          exec = "ptyxis";
+          exec-arg = "--execute";
+        };
       };
-      # Force GNOME Shell's built-in OSK on (touch device, no physical keyboard).
-      "org/gnome/desktop/a11y/applications" = {
-        screen-keyboard-enabled = true;
-      };
-      # ibus-typing-booster — the OSK suggestion-strip engine (see
-      # i18n.inputMethod below). Learning data stays on-device in
-      # ~/.local/share/ibus-typing-booster/user.db.
-      "org/freedesktop/ibus/engine/typing-booster" = {
-        dictionary = "en_US,es_AR"; # BOTH live at once; names = .dic files on DICPATH
-        wordpredictions = true;
-        emojipredictions = false; # the OSK has its own emoji panel
-        mincharcomplete = mkInt32 1;
-        tabenable = false;
-        inlinecompletion = mkInt32 0; # strip-only; inline gray preedit is desktop UX
-        lookuptableorientation = mkInt32 0; # horizontal, matches the 3-slot strip
-        pagesize = mkInt32 3; # the strip shows at most 3 anyway
-        autoselectcandidate = mkInt32 0; # suppress stock autocorrect; the engine fork's
-                                         # smarter autocorrect is live via IBUS_TYPING_BOOSTER_OSK_AUTOCORRECT
-        addspaceoncommit = true; # tap suggestion -> word + trailing space
-        # Learn only correctly-spelled or previously-recorded words: keeps typos
-        # AND password-field garbage out of the learning DB (gnome-shell #6693).
-        # Tradeoff: unknown slang needs a manual first tap before it's learned —
-        # revisit (recordmode=0) if that annoys in practice.
-        recordmode = mkInt32 1;
-        offtherecord = false;
-        candidatesdelaymilliseconds = mkUint32 0; # no anti-flicker delay on a phone
-        # Never forward synthetic arrow-key events for "cursor correction" after
-        # commits: GTK4-on-Wayland drops them silently and the step count is
-        # miscomputed for accented chars (NFD) — net effect was the cursor landing
-        # mid-word after typing past an ignored suggestion (engine lines 5176/10854;
-        # their own docs admit forward_key_event is broken on gtk4-im + gnome-wayland).
-        avoidforwardkeyevent = true;
-      };
-      # Flashlight: enable the torch Quick Settings toggle (packages/gnome-mobile-torch).
-      # It drives /sys/class/leds/{white,yellow}:flash via logind SetBrightness —
-      # no udev rule needed (the LED's :seat: tag is sufficient).
-      "org/gnome/shell" = {
-        disable-user-extensions = false;
-        enabled-extensions = [
-          "torch@vixalien.com"
-          # User Themes — loads the Marble shell theme selected in theme.nix.
-          "user-theme@gnome-shell-extensions.gcampax.github.com"
-          # Waydroid Watcher — force-stop apps on close, stop session on last
-          # window close (checkpoint 6, waydroid.nix).
-          "waydroid-watcher@fajita.local"
-        ];
-      };
-      # gsd-power: dim before blanking, but NEVER suspend (broken s2idle on
-      # SDM845). Power button isn't wired to an action — input wakes the display.
-      "org/gnome/settings-daemon/plugins/power" = {
-        sleep-inactive-battery-type = "nothing";
-        sleep-inactive-ac-type = "nothing";
-        idle-dim = true;
-        power-button-action = "nothing";
-      };
-      # Lock screen behavior + lock screen wallpaper.
-      "org/gnome/desktop/screensaver" = {
-        lock-enabled = true;
-        idle-activation-enabled = true;  # lock when the display blanks on idle
-        lock-delay = mkUint32 0;         # lock immediately on screen-off
-        picture-uri = "file:///etc/wallpapers/fajita.jpg";
-        picture-options = "zoom";
-      };
-      # UX defaults — dark mode + accent color.
-      "org/gnome/desktop/interface" = {
-        color-scheme = "prefer-dark";
-        gtk-theme = "Adwaita-dark";
-        accent-color = "blue";          # Phosh 0.50+ honors GNOME accent
-        show-battery-percentage = true; # numeric % next to the battery icon
-        clock-format = "12h";           # 12-hour clock; flip to "24h" if preferred
-        clock-show-weekday = true;      # weekday in the top bar
-      };
-      # Homescreen wallpaper. Image lives at hosts/fajita/wallpaper.jpg in
-      # this repo, installed to /etc/wallpapers/ via environment.etc below.
-      "org/gnome/desktop/background" = {
-        picture-uri = "file:///etc/wallpapers/fajita.jpg";
-        picture-uri-dark = "file:///etc/wallpapers/fajita.jpg";
-        picture-options = "zoom";
-      };
-      # Ptyxis — touch-scroll fix.
-      #
-      # Root cause: GtkScrolledWindow only activates its CAPTURE-phase pan gesture
-      # (the mechanism behind kinetic/touch-drag scrolling) when may_vscroll=true,
-      # which requires vscrollbar_visible=true. With GTK_POLICY_AUTOMATIC (the default
-      # when scrollbar-policy='system' + overlay-scrolling=true), vscrollbar_visible
-      # is only true when the VTE adjustment.upper > page_size — i.e., only when
-      # there is already scrollback content. At a fresh prompt it is false, so a
-      # finger drag is never intercepted by GtkScrolledWindow's pan gesture; instead
-      # it falls through to VTE's BUBBLE-phase click gesture, which starts text
-      # selection rather than scrolling.
-      #
-      # 'always' → GTK_POLICY_ALWAYS → vscrollbar_visible=TRUE unconditionally →
-      # CAPTURE-phase pan gesture active from the first touch-down, regardless of
-      # how much (or how little) scrollback is present. Kinetic scroll works even
-      # at an empty prompt. The scrollbar is also permanently visible, which is
-      # helpful on a phone where you can't see scroll position otherwise.
-      #
-      # Ref: GtkScrolledWindow source (check_attach_pan_gesture, may_vscroll),
-      # Ptyxis issue #567 ("Scrolling with touch screen no longer works"),
-      # GNOME Console issue #451 ("No longer working on touch devices").
-      "org/gnome/Ptyxis" = {
-        scrollbar-policy = "always";
-      };
-      # Keep Ptyxis as the fallback for apps that request an external terminal.
-      # Relay is the daily terminal, but it is not a drop-in `command …` launcher.
-      "org/gnome/desktop/default-applications/terminal" = {
-        exec = "ptyxis";
-        exec-arg = "--execute";
-      };
-    };
-  }];
+    }
+  ];
 
   # Install the wallpaper at /etc/wallpapers/fajita.jpg so dconf URIs above
   # resolve at boot. The file is checked into the nix repo at
@@ -1040,9 +1076,12 @@ in
   # but voice calls have no audio. Files land at /etc/alsa/ucm2/OnePlus/fajita/
   # which alsa-lib checks before the stock alsa-ucm-conf tree.
   environment.etc = {
-    "alsa/ucm2/OnePlus/fajita/fajita.conf".source = "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/fajita.conf";
-    "alsa/ucm2/OnePlus/fajita/HiFi.conf".source = "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/HiFi.conf";
-    "alsa/ucm2/OnePlus/fajita/VoiceCall.conf".source = "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/VoiceCall.conf";
+    "alsa/ucm2/OnePlus/fajita/fajita.conf".source =
+      "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/fajita.conf";
+    "alsa/ucm2/OnePlus/fajita/HiFi.conf".source =
+      "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/HiFi.conf";
+    "alsa/ucm2/OnePlus/fajita/VoiceCall.conf".source =
+      "${pkgs.alsa-ucm-fajita}/share/alsa/ucm2/OnePlus/fajita/VoiceCall.conf";
   };
 
   # libcmatrix (chatty's Matrix backend) pulls olm — flagged insecure for
@@ -1076,10 +1115,10 @@ in
       "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
       # Mobile-friendly defaults (subset of pmOS's mobile-config-firefox prefs)
       "browser.toolbars.bookmarks.visibility" = "never";
-      "browser.uidensity" = 2;            # touch density (pmOS value)
+      "browser.uidensity" = 2; # touch density (pmOS value)
       "dom.w3c.touch_events.enabled" = 1; # let pages know about touch
-      "apz.allow_zooming" = true;         # pinch-zoom
-      "apz.longpress.enabled" = false;    # fajita: don't fire Gecko's long-press context menu / native touch selection — let the shell's long-press text-grab own it
+      "apz.allow_zooming" = true; # pinch-zoom
+      "apz.longpress.enabled" = false; # fajita: don't fire Gecko's long-press context menu / native touch selection — let the shell's long-press text-grab own it
       # Mobile browser behavior: reopening Firefox after a normal full quit
       # resumes the previous non-private window and its tabs.  Firefox keeps
       # private windows out of sessionstore, and crash recovery remains under
@@ -1106,10 +1145,10 @@ in
       # C1b Orion pill — SHORT url display. Trim scheme + www; show the search
       # query instead of the SERP URL on a results page. Host-only-when-blurred
       # is done in urlbar-pill.uc.mjs (no built-in pref for it in FF150).
-      "browser.urlbar.trimURLs" = true;        # trim http:// + trailing /
-      "browser.urlbar.trimHttps" = true;       # also trim https:// (default off)
-      "browser.urlbar.showSearchTerms.featureGate" = true;  # master gate (default off)
-      "browser.urlbar.showSearchTerms.enabled" = true;      # replace SERP url w/ query
+      "browser.urlbar.trimURLs" = true; # trim http:// + trailing /
+      "browser.urlbar.trimHttps" = true; # also trim https:// (default off)
+      "browser.urlbar.showSearchTerms.featureGate" = true; # master gate (default off)
+      "browser.urlbar.showSearchTerms.enabled" = true; # replace SERP url w/ query
       # tab-count badge on the All Tabs button (mobile-config-firefox feature)
       "mcf.tabcounter.enabled" = true;
       # dev: don't cache chrome so userChrome/fx-autoconfig changes apply on restart
@@ -1125,72 +1164,72 @@ in
 
   environment.systemPackages = with pkgs; [
     # ─── Browsers ────────────────────────────────────────────────────────────
-    ptyxis                                # libadwaita terminal; scrollbar-policy='always' (see dconf above) enables touch-drag scroll
-    epiphany                              # Phosh-native, adaptive — best mobile browser
-    chromium                              # for sites that explicitly require Chrome (e.g. Preply Classroom)
+    ptyxis # libadwaita terminal; scrollbar-policy='always' (see dconf above) enables touch-drag scroll
+    epiphany # Phosh-native, adaptive — best mobile browser
+    chromium # for sites that explicitly require Chrome (e.g. Preply Classroom)
     # zen-browser dropped — no touchscreen support
     # firefox: enabled separately via programs.firefox; squeeze/cutoff to be
     # fixed by vendoring pmOS's mobile-config-firefox userChrome + prefs.
 
     # ─── Communication (mobile-adaptive picks) ───────────────────────────────
-    chatty                                # SMS + Matrix; lightweight, Phosh-native
-    fractal                               # Matrix; GTK4/libadwaita, designed mobile-first
+    chatty # SMS + Matrix; lightweight, Phosh-native
+    fractal # Matrix; GTK4/libadwaita, designed mobile-first
     # telegram-desktop dropped — desktop-only, painful on touch. Use the PWA at
     # https://web.telegram.org via Epiphany ("Install Site as Web Application"
     # in the Phosh menu) until paper-plane is revived upstream.
 
     # ─── Phone-to-desktop integration ────────────────────────────────────────
-    valent                                # KDE Connect protocol, GTK4/libadwaita (better mobile UX than kdeconnect-kde)
-    budslink                              # Bluetooth earbud battery and ANC controls
+    valent # KDE Connect protocol, GTK4/libadwaita (better mobile UX than kdeconnect-kde)
+    budslink # Bluetooth earbud battery and ANC controls
 
     # ─── Mobile-friendly GNOME core (libadwaita, adaptive) ───────────────────
-    nautilus                              # Files
-    loupe                                 # Image viewer
-    papers                                # PDF reader (replaces evince; libadwaita)
-    foliate                               # mobile-friendly EPUB/Kindle/CBZ reader with annotations
-    snapshot                              # GNOME Camera (libadwaita, GTK4)
-    gnome-text-editor                     # libadwaita text editor
+    nautilus # Files
+    loupe # Image viewer
+    papers # PDF reader (replaces evince; libadwaita)
+    foliate # mobile-friendly EPUB/Kindle/CBZ reader with annotations
+    snapshot # GNOME Camera (libadwaita, GTK4)
+    gnome-text-editor # libadwaita text editor
     gnome-calendar
     gnome-contacts
-    gnome-maps                            # libadwaita, online (GMaps tiles)
+    gnome-maps # libadwaita, online (GMaps tiles)
     # gnome-disk-utility dropped — GTK3, no GTK4/libadwaita port upstream.
     # Nautilus handles mount/unmount of external media; for anything heavier
     # ssh in and use parted/fdisk/wipefs.
     gnome-weather
     # gnome-clocks is replaced by the overrideAttrs build in clocks-alarm.nix (Oxygen alarm tone)
-    gnome-sound-recorder                  # Voice Notes — simple libadwaita recorder (World/vocalis)
-    resources                             # System monitor, GNOME Circle, libadwaita
-    mission-center                        # alt system monitor, also libadwaita
-    passes                                # digital wallet / boarding passes & event tickets (GTK4/libadwaita)
+    gnome-sound-recorder # Voice Notes — simple libadwaita recorder (World/vocalis)
+    resources # System monitor, GNOME Circle, libadwaita
+    mission-center # alt system monitor, also libadwaita
+    passes # digital wallet / boarding passes & event tickets (GTK4/libadwaita)
 
     # ─── Media ───────────────────────────────────────────────────────────────
-    clapper                               # libadwaita video player; works as a youtube client too
-    totem                                 # GNOME Videos; libadwaita
-    vlc                                   # fallback for anything clapper/totem can't handle
-    mpv                                   # ffmpeg-based player — rock-solid playback fallback
-    ffmpeg                                # ffprobe/ffmpeg CLI for probing media on-device
-    parabolic                             # yt-dlp GTK4/libadwaita downloader (Nickvision) — video + audio, from nixpkgs
-    delfin                                # Jellyfin client, GTK4/libadwaita
+    clapper # libadwaita video player; works as a youtube client too
+    totem # GNOME Videos; libadwaita
+    vlc # fallback for anything clapper/totem can't handle
+    mpv # ffmpeg-based player — rock-solid playback fallback
+    ffmpeg # ffprobe/ffmpeg CLI for probing media on-device
+    parabolic # yt-dlp GTK4/libadwaita downloader (Nickvision) — video + audio, from nixpkgs
+    delfin # Jellyfin client, GTK4/libadwaita
     # mimick — Immich client. Its ARM build (vendored image-codec C + LTO link)
     # is too heavy for harbor's qemu, so it builds natively on the mini's aarch64
     # builder — harbor offloads aarch64 (hosts/harbor/nix-builder.nix). Built from
     # the default nixpkgs (gtk4 4.22) via overlays/default.nix, since
     # nixpkgs-gnome49's 4.20.3 is too old for gdk4-sys.
     mimick
-    gnome-mobile-torch                    # flashlight/torch Quick Settings toggle (packages/gnome-mobile-torch)
-    anchorage                             # Linkding bookmark client (GTK4/libadwaita) — inputs.anchorage (github)
-    jotter                                # Memos notes client (GTK4/libadwaita) — inputs.jotter (github)
-    warden                                # Bitwarden/Vaultwarden client (GTK4/libadwaita, over rbw) — inputs.warden (github)
-    courier                               # Email client (GTK4/libadwaita, IMAP/SMTP, privacy-first) — inputs.courier (local ~/Projects/courier)
+    gnome-mobile-torch # flashlight/torch Quick Settings toggle (packages/gnome-mobile-torch)
+    anchorage # Linkding bookmark client (GTK4/libadwaita) — inputs.anchorage (github)
+    jotter # Memos notes client (GTK4/libadwaita) — inputs.jotter (github)
+    warden # Bitwarden/Vaultwarden client (GTK4/libadwaita, over rbw) — inputs.warden (github)
+    courier # Email client (GTK4/libadwaita, IMAP/SMTP, privacy-first) — inputs.courier (local ~/Projects/courier)
     (localFajitaPackage localFajitaProjects.calculator) # Calculator (local Harbor checkout, pinned)
-    (localFajitaPackage localFajitaProjects.bourse)     # Bourse (local Harbor checkout, pinned)
-    (localFajitaPackage localFajitaProjects.mirador)    # Invidious/YouTube client (local Harbor checkout, pinned)
-    (localFajitaPackage localFajitaProjects.relay)      # Terminal (local Harbor checkout, pinned)
-    paloma-wrapped                        # Telegram client (GTK4/libadwaita, TDLib); api creds injected at runtime from sops — inputs.paloma (github syntheit/paloma).
+    (localFajitaPackage localFajitaProjects.bourse) # Bourse (local Harbor checkout, pinned)
+    (localFajitaPackage localFajitaProjects.mirador) # Invidious/YouTube client (local Harbor checkout, pinned)
+    (localFajitaPackage localFajitaProjects.relay) # Terminal (local Harbor checkout, pinned)
+    paloma-wrapped # Telegram client (GTK4/libadwaita, TDLib); api creds injected at runtime from sops — inputs.paloma (github syntheit/paloma).
     # YouTube → self-hosted Invidious as a PWA (see pwas.nix). Dropped `pipeline`
     # because it speaks Piped, not Invidious. Clapper below still handles
     # paste-a-link one-off playback.
-    mousai                                # song recognition (Shazam-style)
+    mousai # song recognition (Shazam-style)
     # Spotify: spotify proper is x86_64-only and the web player needs Widevine
     # (absent on aarch64) — a librespot client is the native answer (Premium
     # required). History: pkgs.riff = riff.sh (wrong program) → used spot →
@@ -1207,7 +1246,7 @@ in
     # used on phone. Re-add if you actually need offline document editing.
 
     # ─── Auth / 2FA ──────────────────────────────────────────────────────────
-    authenticator                         # GNOME Circle, libadwaita TOTP
+    authenticator # GNOME Circle, libadwaita TOTP
     # bitwarden-desktop dropped — building electron 39 under qemu-aarch64
     # took forever and there's no aarch64 substitute. Use vault.bitwarden.com
     # as a PWA via Epiphany ("Install Site as Web Application"); identical UX,
@@ -1215,36 +1254,36 @@ in
     # aarch64 binaries.
 
     # ─── GNOME Circle — small libadwaita apps ────────────────────────────────
-    amberol                               # minimalist music player
-    blanket                               # ambient sounds
-    chess-clock                           # chess timer (gnome-chess-clock alias missing)
-    clairvoyant                           # 8-ball
-    decoder                               # QR scanner
-    curtail                               # image compressor
-    dialect                               # translator
-    exercise-timer                        # tabata / interval timer
-    fragments                             # BitTorrent client (libadwaita; transmission_4-gtk is GTK3)
-    gradia                                # gradient / screenshot beautifier
-    impression                            # USB image writer (will work once OTG is fixed)
-    newsflash                             # RSS reader
-    share-preview                         # social card preview
-    solanum                               # pomodoro
-    gnome-sudoku                          # sudoku
-    gnome-2048                            # 2048
-    valuta                                # currency converter
+    amberol # minimalist music player
+    blanket # ambient sounds
+    chess-clock # chess timer (gnome-chess-clock alias missing)
+    clairvoyant # 8-ball
+    decoder # QR scanner
+    curtail # image compressor
+    dialect # translator
+    exercise-timer # tabata / interval timer
+    fragments # BitTorrent client (libadwaita; transmission_4-gtk is GTK3)
+    gradia # gradient / screenshot beautifier
+    impression # USB image writer (will work once OTG is fixed)
+    newsflash # RSS reader
+    share-preview # social card preview
+    solanum # pomodoro
+    gnome-sudoku # sudoku
+    gnome-2048 # 2048
+    valuta # currency converter
 
     # ─── Utilities ───────────────────────────────────────────────────────────
-    mobile-broadband-provider-info        # APN auto-detection in Phosh Settings → Cellular
-    callaudiod                            # routes call audio between earpiece / speaker / BT; DBus-activated by gnome-calls
-    brightnessctl                         # CLI backlight control
+    mobile-broadband-provider-info # APN auto-detection in Phosh Settings → Cellular
+    callaudiod # routes call audio between earpiece / speaker / BT; DBus-activated by gnome-calls
+    brightnessctl # CLI backlight control
     vim
     htop
     git
     curl
-    python3                              # ad-hoc scripts, local tooling, and API/data parsing
-    wget                                 # direct file downloads when curl's scripting interface is less convenient
-    sqlite                               # inspect/debug local SQLite-backed app data
-    lsof                                 # diagnose open files, ports, and running processes
+    python3 # ad-hoc scripts, local tooling, and API/data parsing
+    wget # direct file downloads when curl's scripting interface is less convenient
+    sqlite # inspect/debug local SQLite-backed app data
+    lsof # diagnose open files, ports, and running processes
     zip
     unzip
     bat
@@ -1253,10 +1292,10 @@ in
     jq
 
     # ─── Diagnostic tools (for SDM845 / Phosh debug) ─────────────────────────
-    evtest                                # input event tracing
-    wlr-randr                             # wayland display control
-    wayland-utils                         # wayland-info etc.
-    libinput                              # libinput debug-events
+    evtest # input event tracing
+    wlr-randr # wayland display control
+    wayland-utils # wayland-info etc.
+    libinput # libinput debug-events
   ];
 
   programs.zsh.enable = true;

@@ -20,5 +20,8 @@ stdenv.mkDerivation {
       ${../shared}/*.swift $src/*.swift
   '';
   installPhase = "mkdir -p $out/bin; cp brightness-panel $out/bin/";
-  meta.platforms = [ "aarch64-darwin" "x86_64-darwin" ];
+  meta.platforms = [
+    "aarch64-darwin"
+    "x86_64-darwin"
+  ];
 }

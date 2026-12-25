@@ -14,7 +14,10 @@ let
   backupSubmodule = lib.types.submodule {
     options = {
       type = lib.mkOption {
-        type = lib.types.enum [ "postgres" "mariadb" ];
+        type = lib.types.enum [
+          "postgres"
+          "mariadb"
+        ];
         description = "Database type";
       };
       container = lib.mkOption {
@@ -37,7 +40,10 @@ let
   containerSubmodule = lib.types.submodule {
     options = {
       policy = lib.mkOption {
-        type = lib.types.enum [ "auto" "manual" ];
+        type = lib.types.enum [
+          "auto"
+          "manual"
+        ];
         default = "auto";
         description = "auto = updated by timer, manual = check only";
       };
@@ -56,7 +62,10 @@ let
         description = "Container names in this group. Updated together atomically: stop all, pull, start all in dependency order.";
       };
       policy = lib.mkOption {
-        type = lib.types.enum [ "auto" "manual" ];
+        type = lib.types.enum [
+          "auto"
+          "manual"
+        ];
         default = "auto";
         description = "auto = group updated by timer when any member has an update available; manual = update only via `argus update <group>`";
       };
@@ -64,14 +73,19 @@ let
   };
 
   # Build the full container config: explicit entries + defaults for unlisted ones
-  managedContainerNames = lib.filter
-    (name: ! builtins.elem name cfg.exclude)
-    (builtins.attrNames ociContainers);
+  managedContainerNames = lib.filter (name: !builtins.elem name cfg.exclude) (
+    builtins.attrNames ociContainers
+  );
 
-  containerConfigs = lib.listToAttrs (map
-    (name:
+  containerConfigs = lib.listToAttrs (
+    map (
+      name:
       let
-        explicit = cfg.containers.${name} or { policy = "auto"; backups = [ ]; };
+        explicit =
+          cfg.containers.${name} or {
+            policy = "auto";
+            backups = [ ];
+          };
       in
       {
         inherit name;
@@ -80,13 +94,19 @@ let
           policy = explicit.policy;
           backups = explicit.backups;
         };
-      })
-    managedContainerNames);
+      }
+    ) managedContainerNames
+  );
 
   configJson = builtins.toJSON {
     containers = containerConfigs;
     backups = lib.mapAttrs (_: b: {
-      inherit (b) type container database user;
+      inherit (b)
+        type
+        container
+        database
+        user
+        ;
     }) cfg.backups;
     retention = cfg.retention;
     groups = lib.mapAttrs (_: g: {
@@ -144,59 +164,53 @@ in
   config = lib.mkIf cfg.enable {
     assertions =
       # Every explicitly configured container must exist in oci-containers
-      (map
-        (name: {
-          assertion = builtins.hasAttr name ociContainers;
-          message = "Argus: container '${name}' is configured but not defined in virtualisation.oci-containers.containers";
-        })
-        (builtins.attrNames cfg.containers))
+      (map (name: {
+        assertion = builtins.hasAttr name ociContainers;
+        message = "Argus: container '${name}' is configured but not defined in virtualisation.oci-containers.containers";
+      }) (builtins.attrNames cfg.containers))
       ++
-      # Every excluded container must exist
-      (map
-        (name: {
+        # Every excluded container must exist
+        (map (name: {
           assertion = builtins.hasAttr name ociContainers;
           message = "Argus: excluded container '${name}' is not defined in virtualisation.oci-containers.containers";
-        })
-        cfg.exclude)
+        }) cfg.exclude)
       ++
-      # Every backup reference must point to a valid backup name
-      (lib.concatMap
-        (name:
-          map
-            (backupName: {
-              assertion = builtins.hasAttr backupName cfg.backups;
-              message = "Argus: container '${name}' references backup '${backupName}' which is not defined";
-            })
-            (cfg.containers.${name} or { backups = [ ]; }).backups)
-        (builtins.attrNames cfg.containers))
+        # Every backup reference must point to a valid backup name
+        (lib.concatMap (
+          name:
+          map (backupName: {
+            assertion = builtins.hasAttr backupName cfg.backups;
+            message = "Argus: container '${name}' references backup '${backupName}' which is not defined";
+          }) (cfg.containers.${name} or { backups = [ ]; }).backups
+        ) (builtins.attrNames cfg.containers))
       ++
-      # Postgres backups must have database and user
-      (map
-        (name: {
-          assertion = cfg.backups.${name}.type != "postgres" || (cfg.backups.${name}.database != "" && cfg.backups.${name}.user != "");
+        # Postgres backups must have database and user
+        (map (name: {
+          assertion =
+            cfg.backups.${name}.type != "postgres"
+            || (cfg.backups.${name}.database != "" && cfg.backups.${name}.user != "");
           message = "Argus: postgres backup '${name}' must specify both 'database' and 'user'";
-        })
-        (builtins.attrNames cfg.backups))
+        }) (builtins.attrNames cfg.backups))
       ++
-      # Every group member must be a managed (non-excluded) container
-      (lib.concatMap
-        (groupName:
-          map
-            (member: {
-              assertion = builtins.elem member managedContainerNames;
-              message = "Argus: group '${groupName}' references container '${member}' which is not managed (it may be excluded or undefined)";
-            })
-            cfg.groups.${groupName}.members)
-        (builtins.attrNames cfg.groups))
+        # Every group member must be a managed (non-excluded) container
+        (lib.concatMap (
+          groupName:
+          map (member: {
+            assertion = builtins.elem member managedContainerNames;
+            message = "Argus: group '${groupName}' references container '${member}' which is not managed (it may be excluded or undefined)";
+          }) cfg.groups.${groupName}.members
+        ) (builtins.attrNames cfg.groups))
       ++
-      # A container may only belong to one group
-      (let
-        allMembers = lib.concatMap (g: g.members) (builtins.attrValues cfg.groups);
-      in
-        lib.optional (builtins.length (lib.unique allMembers) != builtins.length allMembers) {
-          assertion = false;
-          message = "Argus: a container can only belong to one group (duplicate member detected across groups)";
-        });
+        # A container may only belong to one group
+        (
+          let
+            allMembers = lib.concatMap (g: g.members) (builtins.attrValues cfg.groups);
+          in
+          lib.optional (builtins.length (lib.unique allMembers) != builtins.length allMembers) {
+            assertion = false;
+            message = "Argus: a container can only belong to one group (duplicate member detected across groups)";
+          }
+        );
 
     # Generated config file
     environment.etc."argus/config.json".text = configJson;
@@ -214,7 +228,10 @@ in
     # Automatic update service
     systemd.services.argus-auto = {
       description = "Argus automatic container update";
-      after = [ "docker.service" "network-online.target" ];
+      after = [
+        "docker.service"
+        "network-online.target"
+      ];
       requires = [ "docker.service" ];
       wants = [ "network-online.target" ];
       serviceConfig = {

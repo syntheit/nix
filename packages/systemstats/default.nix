@@ -198,5 +198,8 @@ stdenv.mkDerivation {
   unpackPhase = "true";
   buildPhase = "swiftc -O -o systemstats $src";
   installPhase = "mkdir -p $out/bin; cp systemstats $out/bin/";
-  meta.platforms = [ "aarch64-darwin" "x86_64-darwin" ];
+  meta.platforms = [
+    "aarch64-darwin"
+    "x86_64-darwin"
+  ];
 }

@@ -20,7 +20,10 @@
         # Re-downloadable data, on the SSD, not backed up
         "/var/cache/immich:/cache"
       ];
-      dependsOn = [ "immich_postgres" "immich_redis" ];
+      dependsOn = [
+        "immich_postgres"
+        "immich_redis"
+      ];
       extraOptions = [
         "--network=immich_default"
         "--device=nvidia.com/gpu=all"
@@ -51,15 +54,24 @@
       ];
       cmd = [
         "postgres"
-        "-c" "shared_preload_libraries=vchord.so"
-        "-c" "shared_buffers=1GB"
-        "-c" "effective_cache_size=8GB"
-        "-c" "work_mem=64MB"
-        "-c" "maintenance_work_mem=512MB"
-        "-c" "wal_buffers=16MB"
-        "-c" "random_page_cost=1.1"
-        "-c" "effective_io_concurrency=200"
-        "-c" "max_connections=50"
+        "-c"
+        "shared_preload_libraries=vchord.so"
+        "-c"
+        "shared_buffers=1GB"
+        "-c"
+        "effective_cache_size=8GB"
+        "-c"
+        "work_mem=64MB"
+        "-c"
+        "maintenance_work_mem=512MB"
+        "-c"
+        "wal_buffers=16MB"
+        "-c"
+        "random_page_cost=1.1"
+        "-c"
+        "effective_io_concurrency=200"
+        "-c"
+        "max_connections=50"
       ];
       extraOptions = [
         "--network=immich_default"
@@ -80,10 +92,18 @@
   systemd.tmpfiles.rules = [ "d /var/cache/immich 0755 root root -" ];
 
   # Network + NVIDIA dependencies
-  systemd.services.docker-immich_server.after = [ "docker-networks.service" "nvidia-container-toolkit-cdi-generator.service" ];
+  systemd.services.docker-immich_server.after = [
+    "docker-networks.service"
+    "nvidia-container-toolkit-cdi-generator.service"
+  ];
   systemd.services.docker-immich_server.wants = [ "nvidia-container-toolkit-cdi-generator.service" ];
-  systemd.services.docker-immich_machine_learning.after = [ "docker-networks.service" "nvidia-container-toolkit-cdi-generator.service" ];
-  systemd.services.docker-immich_machine_learning.wants = [ "nvidia-container-toolkit-cdi-generator.service" ];
+  systemd.services.docker-immich_machine_learning.after = [
+    "docker-networks.service"
+    "nvidia-container-toolkit-cdi-generator.service"
+  ];
+  systemd.services.docker-immich_machine_learning.wants = [
+    "nvidia-container-toolkit-cdi-generator.service"
+  ];
   systemd.services.docker-immich_postgres.after = [ "docker-networks.service" ];
   systemd.services.docker-immich_redis.after = [ "docker-networks.service" ];
 }

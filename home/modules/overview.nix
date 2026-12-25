@@ -37,7 +37,9 @@
   launchd.agents.overview = {
     enable = true;
     config = {
-      ProgramArguments = [ "${config.home.homeDirectory}/.local/share/Overview.app/Contents/MacOS/overview" ];
+      ProgramArguments = [
+        "${config.home.homeDirectory}/.local/share/Overview.app/Contents/MacOS/overview"
+      ];
       KeepAlive = true;
       RunAtLoad = true;
       EnvironmentVariables = {

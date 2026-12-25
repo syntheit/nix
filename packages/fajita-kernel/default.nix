@@ -262,7 +262,11 @@ mobile-nixos.kernel-builder {
     # ./patches/imx371-disable-pdaf-raw-output-front-color.patch
   ];
 
-  nativeBuildInputs = [ buildPackages.python3 buildPackages.zstd buildPackages.kmod ];
+  nativeBuildInputs = [
+    buildPackages.python3
+    buildPackages.zstd
+    buildPackages.kmod
+  ];
 
   # Skip "install" (zinstall for boot files) but keep modules_install (runs depmod)
   installTargets = [ "modules_install" ];

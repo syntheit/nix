@@ -1,4 +1,11 @@
-{ lib, stdenv, fetchFromGitHub, makeWrapper, socat, jq }:
+{
+  lib,
+  stdenv,
+  fetchFromGitHub,
+  makeWrapper,
+  socat,
+  jq,
+}:
 stdenv.mkDerivation rec {
   name = "hyprland-dynamic-borders-${version}";
   version = "0.1.0";
@@ -17,7 +24,11 @@ stdenv.mkDerivation rec {
     mkdir -p $out/bin
     cp dynamic-borders.sh $out/bin/hyprland-dynamic-borders
     wrapProgram $out/bin/hyprland-dynamic-borders \
-      --prefix PATH : ${lib.makeBinPath [ socat jq ]}
+      --prefix PATH : ${
+        lib.makeBinPath [
+          socat
+          jq
+        ]
+      }
   '';
 }
-

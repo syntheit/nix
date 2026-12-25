@@ -18,21 +18,21 @@
       RestartSec = 30;
       StateDirectory = "battery-log";
       ExecStart = pkgs.writeShellScript "battery-logger" ''
-        BQ=/sys/class/power_supply/bq27411-0
-        while true; do
-          d=$(${pkgs.coreutils}/bin/date +%Y%m%d)
-          top1=$(${pkgs.procps}/bin/ps -eo comm,%cpu --sort=-%cpu \
-                   | ${pkgs.gnused}/bin/sed -n 2p \
-                   | ${pkgs.coreutils}/bin/tr -s " " ",")
-          echo "$(${pkgs.coreutils}/bin/date +%s) \
-$(cat $BQ/current_now) $(cat $BQ/voltage_now) $(cat $BQ/capacity) \
-$(cat $BQ/charge_now) $(cat $BQ/temp) $(cat $BQ/status) \
-$(cat /sys/class/backlight/*/bl_power 2>/dev/null | ${pkgs.coreutils}/bin/head -1) \
-$(cat /sys/class/backlight/*/brightness 2>/dev/null | ${pkgs.coreutils}/bin/head -1) \
-$(${pkgs.coreutils}/bin/cut -d" " -f1 /proc/loadavg) $top1" \
-            >> /var/lib/battery-log/samples-$d.log
-          sleep 120
-        done
+                BQ=/sys/class/power_supply/bq27411-0
+                while true; do
+                  d=$(${pkgs.coreutils}/bin/date +%Y%m%d)
+                  top1=$(${pkgs.procps}/bin/ps -eo comm,%cpu --sort=-%cpu \
+                           | ${pkgs.gnused}/bin/sed -n 2p \
+                           | ${pkgs.coreutils}/bin/tr -s " " ",")
+                  echo "$(${pkgs.coreutils}/bin/date +%s) \
+        $(cat $BQ/current_now) $(cat $BQ/voltage_now) $(cat $BQ/capacity) \
+        $(cat $BQ/charge_now) $(cat $BQ/temp) $(cat $BQ/status) \
+        $(cat /sys/class/backlight/*/bl_power 2>/dev/null | ${pkgs.coreutils}/bin/head -1) \
+        $(cat /sys/class/backlight/*/brightness 2>/dev/null | ${pkgs.coreutils}/bin/head -1) \
+        $(${pkgs.coreutils}/bin/cut -d" " -f1 /proc/loadavg) $top1" \
+                    >> /var/lib/battery-log/samples-$d.log
+                  sleep 120
+                done
       '';
     };
   };

@@ -14,7 +14,9 @@
   sops.secrets.invidious_db_password = { };
 
   # ── Foyer (server dashboard, api-only) ────────────────────────────────────
-  sops.secrets.foyer_jwt_secret = { owner = "foyer"; };
+  sops.secrets.foyer_jwt_secret = {
+    owner = "foyer";
+  };
 
   # Full invidious config.yml, mounted into the container at
   # /invidious/config/config.yml. 0444 so the container's non-root user can
@@ -71,10 +73,28 @@
   # The token's data access lapses ~90 days after the last re-authorisation
   # (data_access_expires_at 2027-02-15); `hunt events token` checks it daily and
   # construct shows "Instagram key expires in N days" from 14 days out.
-  sops.secrets.events_meta_page_token = { sopsFile = ../../secrets/events-meta.yaml; key = "page_token"; owner = "daniel"; mode = "0400"; };
-  sops.secrets.events_meta_app_id = { sopsFile = ../../secrets/events-meta.yaml; key = "app_id"; owner = "daniel"; mode = "0400"; };
-  sops.secrets.events_meta_app_secret = { sopsFile = ../../secrets/events-meta.yaml; key = "app_secret"; owner = "daniel"; mode = "0400"; };
+  sops.secrets.events_meta_page_token = {
+    sopsFile = ../../secrets/events-meta.yaml;
+    key = "page_token";
+    owner = "daniel";
+    mode = "0400";
+  };
+  sops.secrets.events_meta_app_id = {
+    sopsFile = ../../secrets/events-meta.yaml;
+    key = "app_id";
+    owner = "daniel";
+    mode = "0400";
+  };
+  sops.secrets.events_meta_app_secret = {
+    sopsFile = ../../secrets/events-meta.yaml;
+    key = "app_secret";
+    owner = "daniel";
+    mode = "0400";
+  };
 
   # WireGuard private key for the wg0 link to conduit (vista = 10.100.0.4).
-  sops.secrets.vista_wg_private_key = { sopsFile = ../../secrets/vista-deus.yaml; mode = "0400"; };
+  sops.secrets.vista_wg_private_key = {
+    sopsFile = ../../secrets/vista-deus.yaml;
+    mode = "0400";
+  };
 }

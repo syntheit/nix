@@ -73,10 +73,12 @@ let
   # Tailscale interface; openFirewall stays off on every other path. Each
   # host's address is the value Tailscale assigned when it joined the
   # tailnet — grab via `tailscale ip -4` after `tailscale up`.
-  tailscaleIp = {
-    swift = "100.78.114.100";
-    mini = "100.75.241.25";
-  }.${hostName};
+  tailscaleIp =
+    {
+      swift = "100.78.114.100";
+      mini = "100.75.241.25";
+    }
+    .${hostName};
 in
 {
   imports = [
@@ -263,7 +265,6 @@ in
       };
     };
 
-
     system.defaults = {
       dock = {
         autohide = true;
@@ -360,13 +361,16 @@ in
       # Keep Apple Intelligence models from re-downloading: point their asset
       # types at a dead local URL (same trick as github:omlahore/RemoveMacAI,
       # which forces it via a profile; here it's a plain system default).
-      CustomSystemPreferences."com.apple.MobileAsset" = lib.genAttrs (map (t: "DownloadServerBaseURLOverride-com.apple.MobileAsset.UAF.${t}") [
-        "FM.GenerativeModels"
-        "FM.Visual"
-        "FM.CodeLM"
-        "Photos.SpatialPhotosRelive"
-        "Photos.MagicCleanup"
-      ]) (_: "https://127.0.0.1:9/blocked/");
+      CustomSystemPreferences."com.apple.MobileAsset" = lib.genAttrs (map
+        (t: "DownloadServerBaseURLOverride-com.apple.MobileAsset.UAF.${t}")
+        [
+          "FM.GenerativeModels"
+          "FM.Visual"
+          "FM.CodeLM"
+          "Photos.SpatialPhotosRelive"
+          "Photos.MagicCleanup"
+        ]
+      ) (_: "https://127.0.0.1:9/blocked/");
     };
 
     # Firewall: block incoming, stealth mode (don't respond to probes)
@@ -512,226 +516,226 @@ in
     };
 
     system.activationScripts.postActivation.text = ''
-      set_default() {
-        sudo -u ${vars.user.name} defaults write "$@"
-      }
+            set_default() {
+              sudo -u ${vars.user.name} defaults write "$@"
+            }
 
-      GUI_UID="$(id -u "${vars.user.name}")"
+            GUI_UID="$(id -u "${vars.user.name}")"
 
-      # ================================================================
-      # UI defaults (not animations — keep those)
-      # ================================================================
-      set_default NSGlobalDomain _HIHideMenuBar -bool true
-      set_default NSGlobalDomain AppleMenuBarVisibleInFullscreen -bool false
-      set_default NSGlobalDomain AppleReduceTransparency -bool true
+            # ================================================================
+            # UI defaults (not animations — keep those)
+            # ================================================================
+            set_default NSGlobalDomain _HIHideMenuBar -bool true
+            set_default NSGlobalDomain AppleMenuBarVisibleInFullscreen -bool false
+            set_default NSGlobalDomain AppleReduceTransparency -bool true
 
-      # Finder: quittable like a normal app. Desktop stays enabled — its hidden
-      # window anchors macOS focus on every space and prevents yabai's empty-space
-      # bounce-back to space 1 (see commit 93813a6).
-      set_default com.apple.finder QuitMenuItem -bool true
+            # Finder: quittable like a normal app. Desktop stays enabled — its hidden
+            # window anchors macOS focus on every space and prevents yabai's empty-space
+            # bounce-back to space 1 (see commit 93813a6).
+            set_default com.apple.finder QuitMenuItem -bool true
 
-      # Don't write .DS_Store on network/USB volumes
-      defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
-      defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
+            # Don't write .DS_Store on network/USB volumes
+            defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+            defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
 
-      # Don't reopen windows on login
-      defaults write com.apple.loginwindow TALLogoutSavesState -bool false
-      defaults write com.apple.loginwindow LoginwindowLaunchesRelaunchApps -bool false
+            # Don't reopen windows on login
+            defaults write com.apple.loginwindow TALLogoutSavesState -bool false
+            defaults write com.apple.loginwindow LoginwindowLaunchesRelaunchApps -bool false
 
-      # Disable Spotlight shortcut (Cmd+Space) — complex nested dict not supported declaratively
-      set_default com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 "{enabled = 0; value = { parameters = (32, 49, 1048576); type = 'standard'; }; }"
+            # Disable Spotlight shortcut (Cmd+Space) — complex nested dict not supported declaratively
+            set_default com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 "{enabled = 0; value = { parameters = (32, 49, 1048576); type = 'standard'; }; }"
 
-      killall Dock 2>/dev/null || true
-      killall SystemUIServer 2>/dev/null || true
-      killall Finder 2>/dev/null || true
+            killall Dock 2>/dev/null || true
+            killall SystemUIServer 2>/dev/null || true
+            killall Finder 2>/dev/null || true
 
-      # ================================================================
-      # Privacy & Telemetry defaults
-      # ================================================================
-      set_default com.apple.assistant.support "Siri Data Sharing Opt-In Status" -int 2
-      # Opt out of sending Siri/Search query metadata to Apple (2 = declined; CIS "Help Apple Improve Search")
-      set_default com.apple.assistant.support "Search Queries Data Sharing Status" -int 2
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false 2>/dev/null || true
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false 2>/dev/null || true
-      defaults write /Library/Preferences/SystemConfiguration/com.apple.captive.control Active -bool false
+            # ================================================================
+            # Privacy & Telemetry defaults
+            # ================================================================
+            set_default com.apple.assistant.support "Siri Data Sharing Opt-In Status" -int 2
+            # Opt out of sending Siri/Search query metadata to Apple (2 = declined; CIS "Help Apple Improve Search")
+            set_default com.apple.assistant.support "Search Queries Data Sharing Status" -int 2
+            defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false 2>/dev/null || true
+            defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false 2>/dev/null || true
+            defaults write /Library/Preferences/SystemConfiguration/com.apple.captive.control Active -bool false
 
-      # Disable software update auto-downloads
-      defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false
-      defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool false
-      defaults write /Library/Preferences/com.apple.SoftwareUpdate ConfigDataInstall -int 0
-      defaults write /Library/Preferences/com.apple.SoftwareUpdate CriticalUpdateInstall -int 0
-      defaults write /Library/Preferences/com.apple.SoftwareUpdate ScheduleFrequency -int 0
-      defaults write com.apple.commerce AutoUpdate -bool false
+            # Disable software update auto-downloads
+            defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false
+            defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool false
+            defaults write /Library/Preferences/com.apple.SoftwareUpdate ConfigDataInstall -int 0
+            defaults write /Library/Preferences/com.apple.SoftwareUpdate CriticalUpdateInstall -int 0
+            defaults write /Library/Preferences/com.apple.SoftwareUpdate ScheduleFrequency -int 0
+            defaults write com.apple.commerce AutoUpdate -bool false
 
-      /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+            /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 
-      # ================================================================
-      # Power management: no powernap, no hibernation. sms/lessbright are
-      # battery-specific — no-op on the mac mini, harmless to keep.
-      # ================================================================
-      pmset -a powernap 0
-      pmset -a hibernatemode 0
-      pmset -a sms 0
-      pmset -a lessbright 0
-      rm -f /var/vm/sleepimage 2>/dev/null || true
+            # ================================================================
+            # Power management: no powernap, no hibernation. sms/lessbright are
+            # battery-specific — no-op on the mac mini, harmless to keep.
+            # ================================================================
+            pmset -a powernap 0
+            pmset -a hibernatemode 0
+            pmset -a sms 0
+            pmset -a lessbright 0
+            rm -f /var/vm/sleepimage 2>/dev/null || true
 
-      # An active tty — which an ssh login is — blocks idle sleep. This is the
-      # macOS default; set it explicitly so a machine that once had it turned
-      # off doesn't silently drop ssh sessions. On the MacBook it only covers
-      # idle sleep: closing the lid still sleeps.
-      pmset -a ttyskeepawake 1 || true
-${lib.optionalString (hostName == "mini") ''
-      # The mini is always-on infrastructure (aarch64 builder, ssh target), so
-      # it never system-sleeps. Its display never sleeps either: Sunshine
-      # (hosts/mini/remote-desktop.nix) gets no frames from a sleeping display
-      # and hangs at startup until it wakes. Screen lock is untouched.
-      pmset -a sleep 0 || true
-      pmset -a displaysleep 0 || true
-      pmset -a disksleep 0 || true
-      pmset -a womp 1 || true
-''}
+            # An active tty — which an ssh login is — blocks idle sleep. This is the
+            # macOS default; set it explicitly so a machine that once had it turned
+            # off doesn't silently drop ssh sessions. On the MacBook it only covers
+            # idle sleep: closing the lid still sleeps.
+            pmset -a ttyskeepawake 1 || true
+      ${lib.optionalString (hostName == "mini") ''
+        # The mini is always-on infrastructure (aarch64 builder, ssh target), so
+        # it never system-sleeps. Its display never sleeps either: Sunshine
+        # (hosts/mini/remote-desktop.nix) gets no frames from a sleeping display
+        # and hangs at startup until it wakes. Screen lock is untouched.
+        pmset -a sleep 0 || true
+        pmset -a displaysleep 0 || true
+        pmset -a disksleep 0 || true
+        pmset -a womp 1 || true
+      ''}
 
-      # TCC grants: modules/darwin/tcc.nix (start of postActivation).
+            # TCC grants: modules/darwin/tcc.nix (start of postActivation).
 
-      # Bounce yabai/skhd only when their launchd plist actually changed.
-      # Yabai keeps no on-disk bsp state, so each restart rebuilds the tree
-      # from macOS's AX window enumeration — which doesn't preserve prior
-      # geometry and reliably swaps two-window splits. Hashing the plist
-      # catches both nixpkgs binary-path bumps and yabai/skhd config edits;
-      # in the common no-op rebuild case, the running daemon is left alone.
-      mkdir -p /var/db/nix-darwin
-      RESTART_SVCS=()
-      for svc in yabai skhd; do
-        PLIST="/Users/${vars.user.name}/Library/LaunchAgents/org.nixos.$svc.plist"
-        HASH_FILE="/var/db/nix-darwin/$svc.plist.sha"
-        NEW_HASH=$(shasum "$PLIST" 2>/dev/null | awk '{print $1}')
-        OLD_HASH=$(cat "$HASH_FILE" 2>/dev/null || true)
-        if [ "$NEW_HASH" != "$OLD_HASH" ]; then
-          RESTART_SVCS+=("$svc")
-          echo "$NEW_HASH" > "$HASH_FILE"
-        fi
-      done
+            # Bounce yabai/skhd only when their launchd plist actually changed.
+            # Yabai keeps no on-disk bsp state, so each restart rebuilds the tree
+            # from macOS's AX window enumeration — which doesn't preserve prior
+            # geometry and reliably swaps two-window splits. Hashing the plist
+            # catches both nixpkgs binary-path bumps and yabai/skhd config edits;
+            # in the common no-op rebuild case, the running daemon is left alone.
+            mkdir -p /var/db/nix-darwin
+            RESTART_SVCS=()
+            for svc in yabai skhd; do
+              PLIST="/Users/${vars.user.name}/Library/LaunchAgents/org.nixos.$svc.plist"
+              HASH_FILE="/var/db/nix-darwin/$svc.plist.sha"
+              NEW_HASH=$(shasum "$PLIST" 2>/dev/null | awk '{print $1}')
+              OLD_HASH=$(cat "$HASH_FILE" 2>/dev/null || true)
+              if [ "$NEW_HASH" != "$OLD_HASH" ]; then
+                RESTART_SVCS+=("$svc")
+                echo "$NEW_HASH" > "$HASH_FILE"
+              fi
+            done
 
-      if [ ''${#RESTART_SVCS[@]} -gt 0 ]; then
-        for svc in "''${RESTART_SVCS[@]}"; do
-          launchctl bootout "gui/$GUI_UID/org.nixos.$svc" 2>/dev/null || true
-        done
-        sleep 1
-        for svc in "''${RESTART_SVCS[@]}"; do
-          launchctl bootstrap "gui/$GUI_UID" "/Users/${vars.user.name}/Library/LaunchAgents/org.nixos.$svc.plist" 2>/dev/null || true
-        done
-      fi
+            if [ ''${#RESTART_SVCS[@]} -gt 0 ]; then
+              for svc in "''${RESTART_SVCS[@]}"; do
+                launchctl bootout "gui/$GUI_UID/org.nixos.$svc" 2>/dev/null || true
+              done
+              sleep 1
+              for svc in "''${RESTART_SVCS[@]}"; do
+                launchctl bootstrap "gui/$GUI_UID" "/Users/${vars.user.name}/Library/LaunchAgents/org.nixos.$svc.plist" 2>/dev/null || true
+              done
+            fi
 
-      # Re-prime yabai without restarting it. The earlier Dock killall
-      # unloads the scripting addition, so window_shadow=off etc. stop
-      # applying; --load-sa re-injects it into the new Dock. rule --apply
-      # re-evaluates rules against existing windows so Spotify reattaches
-      # to its scratchpad without being relaunched.
-      #
-      # Two-step dance because:
-      # - launchctl asuser puts us in daniel's Aqua session bootstrap
-      #   (where Dock's mach port and /tmp/yabai_daniel.socket live), but
-      #   leaves the process as root.
-      # - sudo -u daniel drops to daniel's UID so the yabai socket is
-      #   reachable and the inner sudo matches daniel's NOPASSWD entry
-      #   from environment.etc."sudoers.d/yabai".
-      if pgrep -qx yabai; then
-        for _ in 1 2 3 4 5 6 7 8 9 10; do
-          pgrep -qx Dock && break
-          sleep 1
-        done
-        sleep 1
-        launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /usr/bin/sudo -n /run/current-system/sw/bin/yabai --load-sa \
-          || echo "[activation] yabai --load-sa failed (exit $?)"
-        # Re-assert window_shadow. nix-darwin emits the config block BEFORE
-        # extraConfig, so at yabai startup `window_shadow <val>` runs while
-        # the SA isn't loaded yet and silently no-ops on existing windows.
-        # Setting it again after --load-sa forces yabai to sweep every
-        # managed window. Value is read from services.yabai.config so this
-        # stays in sync if you ever flip it.
-        launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /run/current-system/sw/bin/yabai -m config window_shadow ${config.services.yabai.config.window_shadow} \
-          || echo "[activation] yabai window_shadow refresh failed (exit $?)"
-        launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /run/current-system/sw/bin/yabai -m rule --apply \
-          || echo "[activation] yabai rule --apply failed (exit $?)"
-        launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} ${yabaiLayout} restore \
-          || echo "[activation] yabai layout restore failed (exit $?)"
-      fi
+            # Re-prime yabai without restarting it. The earlier Dock killall
+            # unloads the scripting addition, so window_shadow=off etc. stop
+            # applying; --load-sa re-injects it into the new Dock. rule --apply
+            # re-evaluates rules against existing windows so Spotify reattaches
+            # to its scratchpad without being relaunched.
+            #
+            # Two-step dance because:
+            # - launchctl asuser puts us in daniel's Aqua session bootstrap
+            #   (where Dock's mach port and /tmp/yabai_daniel.socket live), but
+            #   leaves the process as root.
+            # - sudo -u daniel drops to daniel's UID so the yabai socket is
+            #   reachable and the inner sudo matches daniel's NOPASSWD entry
+            #   from environment.etc."sudoers.d/yabai".
+            if pgrep -qx yabai; then
+              for _ in 1 2 3 4 5 6 7 8 9 10; do
+                pgrep -qx Dock && break
+                sleep 1
+              done
+              sleep 1
+              launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /usr/bin/sudo -n /run/current-system/sw/bin/yabai --load-sa \
+                || echo "[activation] yabai --load-sa failed (exit $?)"
+              # Re-assert window_shadow. nix-darwin emits the config block BEFORE
+              # extraConfig, so at yabai startup `window_shadow <val>` runs while
+              # the SA isn't loaded yet and silently no-ops on existing windows.
+              # Setting it again after --load-sa forces yabai to sweep every
+              # managed window. Value is read from services.yabai.config so this
+              # stays in sync if you ever flip it.
+              launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /run/current-system/sw/bin/yabai -m config window_shadow ${config.services.yabai.config.window_shadow} \
+                || echo "[activation] yabai window_shadow refresh failed (exit $?)"
+              launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} /run/current-system/sw/bin/yabai -m rule --apply \
+                || echo "[activation] yabai rule --apply failed (exit $?)"
+              launchctl asuser "$GUI_UID" /usr/bin/sudo -u ${vars.user.name} ${yabaiLayout} restore \
+                || echo "[activation] yabai layout restore failed (exit $?)"
+            fi
 
-      # ================================================================
-      # Re-enable daemons that were previously disabled but are required.
-      # launchctl's disable override persists across reboots even after the
-      # daemon is removed from the bootout loop below — so we explicitly
-      # enable them here to undo any historical disable.
-      #   - mediaremoted: routes media keys (F7/F8/F9) to Now Playing apps
-      #   - rapportd: provides com.apple.CompanionLink XPC, which mediaremoted
-      #     needs for event registration; without it mediaremoted's XPC server
-      #     enters a degraded state where every client gets Code=1 errors
-      #   - softwareupdated / mobile.softwareupdated: backs the Software Update
-      #     settings pane. Without it, "Check Now" hangs and the extension
-      #     process crashes ("failed to check with helper application").
-      #   - adid: CoreADI's anisette provider (not an ad ID). Without it akd
-      #     fails every Apple ID sign-in (AKAnisetteError -8025): App Store,
-      #     Xcode accounts and signing.
-      #   - commerce, appstoreagent, amsaccountsd, amsondevicestoraged,
-      #     storekitagent: the App Store's own agents. With them off it shows
-      #     a blank window ("Could not create top level dependencies": the
-      #     com.apple.commerce and com.apple.xpc.amsaccountsd lookups fail).
-      # ================================================================
-      for daemon in com.apple.mediaremoted com.apple.rapportd com.apple.softwareupdated com.apple.mobile.softwareupdated com.apple.adid; do
-        sudo launchctl enable system/"$daemon" 2>/dev/null || true
-        sudo launchctl bootstrap system "/System/Library/LaunchDaemons/$daemon.plist" 2>/dev/null || true
-      done
-      # User agents paired with softwareupdated (update prompts/badges), then
-      # the App Store's.
-      for agent in com.apple.SoftwareUpdateNotificationManager com.apple.softwareupdate_notify_agent \
-        com.apple.commerce com.apple.appstoreagent com.apple.amsaccountsd com.apple.amsondevicestoraged com.apple.storekitagent; do
-        launchctl enable "gui/$GUI_UID/$agent" 2>/dev/null || true
-        launchctl bootstrap "gui/$GUI_UID" "/System/Library/LaunchAgents/$agent.plist" 2>/dev/null || true
-      done
-      # Kickstart rcd to flush stale Code=1 connection state to mediaremoted
-      launchctl kickstart -k "gui/$GUI_UID/com.apple.rcd" 2>/dev/null || true
+            # ================================================================
+            # Re-enable daemons that were previously disabled but are required.
+            # launchctl's disable override persists across reboots even after the
+            # daemon is removed from the bootout loop below — so we explicitly
+            # enable them here to undo any historical disable.
+            #   - mediaremoted: routes media keys (F7/F8/F9) to Now Playing apps
+            #   - rapportd: provides com.apple.CompanionLink XPC, which mediaremoted
+            #     needs for event registration; without it mediaremoted's XPC server
+            #     enters a degraded state where every client gets Code=1 errors
+            #   - softwareupdated / mobile.softwareupdated: backs the Software Update
+            #     settings pane. Without it, "Check Now" hangs and the extension
+            #     process crashes ("failed to check with helper application").
+            #   - adid: CoreADI's anisette provider (not an ad ID). Without it akd
+            #     fails every Apple ID sign-in (AKAnisetteError -8025): App Store,
+            #     Xcode accounts and signing.
+            #   - commerce, appstoreagent, amsaccountsd, amsondevicestoraged,
+            #     storekitagent: the App Store's own agents. With them off it shows
+            #     a blank window ("Could not create top level dependencies": the
+            #     com.apple.commerce and com.apple.xpc.amsaccountsd lookups fail).
+            # ================================================================
+            for daemon in com.apple.mediaremoted com.apple.rapportd com.apple.softwareupdated com.apple.mobile.softwareupdated com.apple.adid; do
+              sudo launchctl enable system/"$daemon" 2>/dev/null || true
+              sudo launchctl bootstrap system "/System/Library/LaunchDaemons/$daemon.plist" 2>/dev/null || true
+            done
+            # User agents paired with softwareupdated (update prompts/badges), then
+            # the App Store's.
+            for agent in com.apple.SoftwareUpdateNotificationManager com.apple.softwareupdate_notify_agent \
+              com.apple.commerce com.apple.appstoreagent com.apple.amsaccountsd com.apple.amsondevicestoraged com.apple.storekitagent; do
+              launchctl enable "gui/$GUI_UID/$agent" 2>/dev/null || true
+              launchctl bootstrap "gui/$GUI_UID" "/System/Library/LaunchAgents/$agent.plist" 2>/dev/null || true
+            done
+            # Kickstart rcd to flush stale Code=1 connection state to mediaremoted
+            launchctl kickstart -k "gui/$GUI_UID/com.apple.rcd" 2>/dev/null || true
 
-      # ================================================================
-      # SYSTEM DAEMONS TO DISABLE
-      # ================================================================
-      ${mkDisableLoop "system" daemons.systemDaemons}
+            # ================================================================
+            # SYSTEM DAEMONS TO DISABLE
+            # ================================================================
+            ${mkDisableLoop "system" daemons.systemDaemons}
 
-      # ================================================================
-      # USER AGENTS TO DISABLE
-      # ================================================================
-      ${mkDisableLoop "gui/$GUI_UID" daemons.userAgents}
+            # ================================================================
+            # USER AGENTS TO DISABLE
+            # ================================================================
+            ${mkDisableLoop "gui/$GUI_UID" daemons.userAgents}
 
-      # ================================================================
-      # Disable Adobe background services
-      # ================================================================
-      for f in /Library/LaunchAgents/com.adobe.*.plist; do
-        sudo launchctl unload -w "$f" 2>/dev/null || true
-      done
-      for f in /Library/LaunchDaemons/com.adobe.*.plist; do
-        sudo launchctl unload -w "$f" 2>/dev/null || true
-      done
-      for f in /Users/${vars.user.name}/Library/LaunchAgents/com.adobe.*.plist; do
-        launchctl unload -w "$f" 2>/dev/null || true
-      done
-      killall "ACCFinderSync" "Core Sync" "Creative Cloud" "Adobe Desktop Service" "CCXProcess" 2>/dev/null || true
-      # Disable Adobe Finder Sync extension (Finder re-spawns it after killall)
-      pluginkit -e ignore -i com.adobe.accmac.ACCFinderSync 2>/dev/null || true
+            # ================================================================
+            # Disable Adobe background services
+            # ================================================================
+            for f in /Library/LaunchAgents/com.adobe.*.plist; do
+              sudo launchctl unload -w "$f" 2>/dev/null || true
+            done
+            for f in /Library/LaunchDaemons/com.adobe.*.plist; do
+              sudo launchctl unload -w "$f" 2>/dev/null || true
+            done
+            for f in /Users/${vars.user.name}/Library/LaunchAgents/com.adobe.*.plist; do
+              launchctl unload -w "$f" 2>/dev/null || true
+            done
+            killall "ACCFinderSync" "Core Sync" "Creative Cloud" "Adobe Desktop Service" "CCXProcess" 2>/dev/null || true
+            # Disable Adobe Finder Sync extension (Finder re-spawns it after killall)
+            pluginkit -e ignore -i com.adobe.accmac.ACCFinderSync 2>/dev/null || true
 
-      # ================================================================
-      # Disable Spotlight indexing
-      # ================================================================
-      mdutil -a -i off 2>/dev/null || true
-      ${mkDisableLoop "system" daemons.spotlightDaemons}
-      ${mkDisableLoop "gui/$GUI_UID" daemons.spotlightAgents}
+            # ================================================================
+            # Disable Spotlight indexing
+            # ================================================================
+            mdutil -a -i off 2>/dev/null || true
+            ${mkDisableLoop "system" daemons.spotlightDaemons}
+            ${mkDisableLoop "gui/$GUI_UID" daemons.spotlightAgents}
 
-      # Lock Siri vocabulary folder
-      rm -rf /Users/${vars.user.name}/Library/Assistant/SiriVocabulary 2>/dev/null || true
-      mkdir -p /Users/${vars.user.name}/Library/Assistant/SiriVocabulary
-      chflags uchg /Users/${vars.user.name}/Library/Assistant/SiriVocabulary
+            # Lock Siri vocabulary folder
+            rm -rf /Users/${vars.user.name}/Library/Assistant/SiriVocabulary 2>/dev/null || true
+            mkdir -p /Users/${vars.user.name}/Library/Assistant/SiriVocabulary
+            chflags uchg /Users/${vars.user.name}/Library/Assistant/SiriVocabulary
 
-      # Kill Shortcuts
-      rm -rf /Users/${vars.user.name}/Library/Shortcuts/ 2>/dev/null || true
-      killall BackgroundShortcutRunner ShortcutsViewService ShortcutsMacHelper 2>/dev/null || true
+            # Kill Shortcuts
+            rm -rf /Users/${vars.user.name}/Library/Shortcuts/ 2>/dev/null || true
+            killall BackgroundShortcutRunner ShortcutsViewService ShortcutsMacHelper 2>/dev/null || true
     '';
 
     launchd.user.agents.notunes = {

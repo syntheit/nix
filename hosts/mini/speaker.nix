@@ -4,7 +4,12 @@
 #
 # Latency: tested stable at 20 ms target over the direct LAN/tailnet path,
 # 10 ms drops sessions. 30 ms leaves headroom for load spikes on mantle.
-{ pkgs, lib, vars, ... }:
+{
+  pkgs,
+  lib,
+  vars,
+  ...
+}:
 
 let
   roc-recv = "${pkgs.roc-toolkit}/bin/roc-recv";
@@ -14,10 +19,14 @@ in
     serviceConfig = {
       ProgramArguments = [
         roc-recv
-        "-s" "rtp+rs8m://0.0.0.0:10001"
-        "-r" "rs8m://0.0.0.0:10002"
-        "-c" "rtcp://0.0.0.0:10003"
-        "-o" "core://default"
+        "-s"
+        "rtp+rs8m://0.0.0.0:10001"
+        "-r"
+        "rs8m://0.0.0.0:10002"
+        "-c"
+        "rtcp://0.0.0.0:10003"
+        "-o"
+        "core://default"
         "--target-latency=30ms"
       ];
       KeepAlive = true;

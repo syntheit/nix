@@ -25,8 +25,7 @@ let
   # options (compress, space_cache, ...) match the root mount exactly. Also
   # drops x-* per-mount userspace options: NixOS adds x-initrd.mount to `/`
   # (neededForBoot), and this mount must not be pulled into the initrd.
-  dropOpt =
-    o: lib.hasPrefix "subvol=" o || lib.hasPrefix "subvolid=" o || lib.hasPrefix "x-" o;
+  dropOpt = o: lib.hasPrefix "subvol=" o || lib.hasPrefix "subvolid=" o || lib.hasPrefix "x-" o;
 
   # Runs before btrbk as an ExecStartPre. Creates
   # @snapshots here rather than via tmpfiles, which would race the mount on a

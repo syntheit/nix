@@ -108,106 +108,119 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    {
-      # One value for all three servers, so it has its own file.
-      sops.secrets.k3s_token.sopsFile = ../secrets/k3s.yaml;
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        # One value for all three servers, so it has its own file.
+        sops.secrets.k3s_token.sopsFile = ../secrets/k3s.yaml;
 
-      services.k3s = {
-        enable = true;
-        role = "server";
-        clusterInit = cfg.serverAddr == "";
-        serverAddr = cfg.serverAddr;
-        tokenFile = config.sops.secrets.k3s_token.path;
-        nodeIP = cfg.nodeIP;
-        disable = [ "traefik" "servicelb" ];
-        extraFlags = [
-          "--flannel-iface=tailscale0"
-          # etcd defaults assume a LAN; vista is ~160 ms from the other two.
-          "--etcd-arg=heartbeat-interval=250"
-          "--etcd-arg=election-timeout=3000"
-          "--secrets-encryption"
-          # kube-proxy DNATs NodePorts before the INPUT firewall sees them, so
-          # without this they are open on the public IP.
-          "--kube-proxy-arg=nodeport-addresses=100.64.0.0/10"
+        services.k3s = {
+          enable = true;
+          role = "server";
+          clusterInit = cfg.serverAddr == "";
+          serverAddr = cfg.serverAddr;
+          tokenFile = config.sops.secrets.k3s_token.path;
+          nodeIP = cfg.nodeIP;
+          disable = [
+            "traefik"
+            "servicelb"
+          ];
+          extraFlags = [
+            "--flannel-iface=tailscale0"
+            # etcd defaults assume a LAN; vista is ~160 ms from the other two.
+            "--etcd-arg=heartbeat-interval=250"
+            "--etcd-arg=election-timeout=3000"
+            "--secrets-encryption"
+            # kube-proxy DNATs NodePorts before the INPUT firewall sees them, so
+            # without this they are open on the public IP.
+            "--kube-proxy-arg=nodeport-addresses=100.64.0.0/10"
+          ];
+        };
+
+        # This node's copy of Linkding's saved files (k8s/apps/linkding). Pods
+        # use it as uid 33 and cannot create or chown it themselves.
+        systemd.tmpfiles.rules = [ "d /var/lib/linkding-files 0750 33 33 -" ];
+
+        # Pods reach the API server and kubelet on the host through cni0 and
+        # flannel.1. No public ports are opened.
+        networking.firewall.trustedInterfaces = [
+          "tailscale0"
+          "cni0"
+          "flannel.1"
         ];
-      };
 
-      # This node's copy of Linkding's saved files (k8s/apps/linkding). Pods
-      # use it as uid 33 and cannot create or chown it themselves.
-      systemd.tmpfiles.rules = [ "d /var/lib/linkding-files 0750 33 33 -" ];
-
-      # Pods reach the API server and kubelet on the host through cni0 and
-      # flannel.1. No public ports are opened.
-      networking.firewall.trustedInterfaces = [ "tailscale0" "cni0" "flannel.1" ];
-
-      systemd.services.k3s = {
-        after = [ "tailscaled.service" ];
-        wants = [ "tailscaled.service" ];
-        serviceConfig.ExecStartPre = [ "${waitForNodeIP}" ];
-      };
-    }
-
-    (lib.mkIf (cfg.yieldLeadershipTo != [ ]) {
-      # No ordering on k3s: the script does nothing while etcd is not answering.
-      systemd.services.etcd-yield-leadership = {
-        description = "Hand etcd leadership to a preferred peer";
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${yieldLeadership}";
-          TimeoutStartSec = "1min";
-
-          # Root only to read the k3s certs, which it owns.
-          CapabilityBoundingSet = "";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectKernelLogs = true;
-          ProtectControlGroups = true;
-          ProtectClock = true;
-          ProtectHostname = true;
-          RestrictNamespaces = true;
-          RestrictSUIDSGID = true;
-          RestrictRealtime = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          SystemCallArchitectures = "native";
-          SystemCallFilter = [ "@system-service" ];
-          RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
-          IPAddressDeny = "any";
-          IPAddressAllow = [ cfg.nodeIP ] ++ cfg.yieldLeadershipTo;
+        systemd.services.k3s = {
+          after = [ "tailscaled.service" ];
+          wants = [ "tailscaled.service" ];
+          serviceConfig.ExecStartPre = [ "${waitForNodeIP}" ];
         };
-      };
+      }
 
-      systemd.timers.etcd-yield-leadership = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnBootSec = "3min";
-          OnUnitActiveSec = "1min";
-          AccuracySec = "5s";
+      (lib.mkIf (cfg.yieldLeadershipTo != [ ]) {
+        # No ordering on k3s: the script does nothing while etcd is not answering.
+        systemd.services.etcd-yield-leadership = {
+          description = "Hand etcd leadership to a preferred peer";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${yieldLeadership}";
+            TimeoutStartSec = "1min";
+
+            # Root only to read the k3s certs, which it owns.
+            CapabilityBoundingSet = "";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectHostname = true;
+            RestrictNamespaces = true;
+            RestrictSUIDSGID = true;
+            RestrictRealtime = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            SystemCallArchitectures = "native";
+            SystemCallFilter = [ "@system-service" ];
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_INET"
+              "AF_INET6"
+            ];
+            IPAddressDeny = "any";
+            IPAddressAllow = [ cfg.nodeIP ] ++ cfg.yieldLeadershipTo;
+          };
         };
-      };
-    })
 
-    # etcd and containerd churn must stay out of snapshots of the root
-    # subvolume, which would pin it. tmpfiles runs before k3s both at boot and
-    # on a switch (sysinit-reactivation.target).
-    (lib.mkIf (config.fileSystems."/".fsType == "btrfs") {
-      systemd.tmpfiles.rules = [ "v /var/lib/rancher 0755 root root -" ];
-      systemd.services.k3s.serviceConfig.ExecStartPre = lib.mkBefore [ "${requireSubvolume}" ];
-    })
+        systemd.timers.etcd-yield-leadership = {
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "3min";
+            OnUnitActiveSec = "1min";
+            AccuracySec = "5s";
+          };
+        };
+      })
 
-    # flannel and tailscale install their own routes and rules; networkd would
-    # otherwise remove them when it reconfigures.
-    (lib.mkIf config.networking.useNetworkd {
-      systemd.network.config.networkConfig = {
-        ManageForeignRoutes = false;
-        ManageForeignRoutingPolicyRules = false;
-      };
-    })
-  ]);
+      # etcd and containerd churn must stay out of snapshots of the root
+      # subvolume, which would pin it. tmpfiles runs before k3s both at boot and
+      # on a switch (sysinit-reactivation.target).
+      (lib.mkIf (config.fileSystems."/".fsType == "btrfs") {
+        systemd.tmpfiles.rules = [ "v /var/lib/rancher 0755 root root -" ];
+        systemd.services.k3s.serviceConfig.ExecStartPre = lib.mkBefore [ "${requireSubvolume}" ];
+      })
+
+      # flannel and tailscale install their own routes and rules; networkd would
+      # otherwise remove them when it reconfigures.
+      (lib.mkIf config.networking.useNetworkd {
+        systemd.network.config.networkConfig = {
+          ManageForeignRoutes = false;
+          ManageForeignRoutingPolicyRules = false;
+        };
+      })
+    ]
+  );
 }
