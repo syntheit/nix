@@ -15,6 +15,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/linkding/`: Linkding
 - `components/filesync/`: the agent that keeps an app's files on every node
 - `apps/docmost/`: Docmost and its Redis (not running yet, see below)
+- `apps/vaultwarden/`: Vaultwarden (not running yet, see below)
 
 ## How a change reaches the cluster
 
@@ -266,6 +267,27 @@ browser that reconnects in that time does not sync until reloaded.
 The extensions come from the `Database` object and belong to `postgres`. To
 restore a dump, run `pg_restore` in the database pod as under
 [Restore one database](#restore-one-database).
+
+## Vaultwarden
+
+`vault.matv.io`, not moved yet: 0 replicas, and DNS still points at harbor.
+
+The vault is in the `vaultwarden` database. `rsa_key.pem` comes from
+`vaultwarden-secrets.sops.yaml` and signs every session: a different key signs
+everyone out. `ADMIN_TOKEN` is in the same Secret. Set options as environment
+variables in the Deployment: what the admin page saves is lost with the pod.
+
+Attachments and file Sends are files, and every node keeps a full copy in
+`/var/lib/k3s-files/vaultwarden`, like Linkding's. A node that dies takes with
+it the files of its last 2 minutes or so. A deleted one is copied back by the
+other nodes and stays on disk (encrypted by the client). The icon cache is per
+pod and builds up again.
+
+Phone push is off, as it was on harbor. Open web and desktop clients get live
+updates over a websocket through the tunnel.
+
+Bitwarden clients keep an offline copy, so reading still works while the server
+is down. Saving does not.
 
 ## What is kept when something is removed
 

@@ -9,6 +9,8 @@ resources:
   - linkding.yaml
   - docmost-db-secret.sops.yaml
   - docmost.yaml
+  - vaultwarden-db-secret.sops.yaml
+  - vaultwarden.yaml
   - backup-db-secret.sops.yaml
   - backup.yaml
   - app.yaml

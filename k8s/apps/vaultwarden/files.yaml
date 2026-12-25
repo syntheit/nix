@@ -1,0 +1,95 @@
+# One agent per node copies the files it lacks from the others (filesync.py).
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: files
+  namespace: vaultwarden
+spec:
+  selector:
+    matchLabels:
+      app: vaultwarden-files
+  template:
+    metadata:
+      labels:
+        app: vaultwarden-files
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          # Python only. Linkding's image, which every node already has.
+          image: sissbruecker/linkding@sha256:1ba3d9ebb8be8944f771acd9bdf75d3a5d192e1fca779fe005a02fe2b798958a
+          command: [python, /app/filesync.py]
+          env:
+            - name: DATA_DIR
+              value: /data
+            - name: FOLDERS
+              value: attachments,sends
+            - name: RECURSIVE
+              value: "1"
+            - name: PORT
+              value: "8081"
+            - name: PEERS_HOST
+              value: files.vaultwarden.svc
+            - name: MY_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - name: files
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: files
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            # Includes file cache while copying.
+            limits:
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /data
+            - name: app
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: app
+          configMap:
+            name: filesync
+---
+# Headless: its DNS name lists every agent.
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+  namespace: vaultwarden
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: vaultwarden-files
+  ports:
+    - name: files
+      port: 8081
+      targetPort: files

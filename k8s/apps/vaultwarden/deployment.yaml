@@ -1,0 +1,157 @@
+# Vaultwarden (vault.matv.io). See ../../README.md for the rollout state.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+spec:
+  # 0 until the data has been moved. Never more than 1: attachments are local
+  # files, and live updates and rate limits are per process.
+  replicas: 0
+  # Never two copies at once: an upgrade migrates the database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vaultwarden
+  template:
+    metadata:
+      labels:
+        app: vaultwarden
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would otherwise set VAULTWARDEN_PORT and the like.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # vista is 160 ms from the database's usual home.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [bedrock, harbor]
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      initContainers:
+        # A node with a new disk has no files yet: wait for the sync.
+        - name: files-ready
+          image: &image vaultwarden/server@sha256:56a42f2a8c00a9cdc4ba9e4bcbbe752799d2fa602544b380aa487ca1013ff950 # 1.38.0
+          command:
+            - sh
+            - -c
+            - test -e /files/.complete || { echo "this node's files are not complete yet"; exit 1; }
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /files
+              readOnly: true
+      containers:
+        - name: vaultwarden
+          image: *image
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ROCKET_PORT
+              value: "8080"
+            - name: DOMAIN
+              value: https://vault.matv.io
+            - name: SIGNUPS_ALLOWED
+              value: "false"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: vaultwarden
+                  key: DATABASE_URL
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vaultwarden
+                  key: ADMIN_TOKEN
+            # Without ".pem": it signs every login, and comes from the Secret so
+            # that sessions stay valid on any node.
+            - name: RSA_KEY_FILENAME
+              value: /secrets/rsa_key
+            - name: ATTACHMENTS_FOLDER
+              value: /files/attachments
+            - name: SENDS_FOLDER
+              value: /files/sends
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          # /alive also queries the database, so it must not drive restarts.
+          readinessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 384Mi
+          securityContext: *locked
+          volumeMounts:
+            - name: files
+              mountPath: /files
+            # Icon cache and temporary files, lost with the pod. So is anything
+            # saved in the admin page: set options here instead.
+            - name: data
+              mountPath: /data
+            - name: rsa
+              mountPath: /secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: rsa
+          secret:
+            secretName: vaultwarden
+            items:
+              - key: rsa_key.pem
+                path: rsa_key.pem
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

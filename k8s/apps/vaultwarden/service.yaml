@@ -1,0 +1,14 @@
+# ClusterIP only: NodePort, hostPort and externalIPs bypass the NixOS firewall.
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+spec:
+  type: ClusterIP
+  selector:
+    app: vaultwarden
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

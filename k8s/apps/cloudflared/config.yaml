@@ -10,4 +10,6 @@ ingress:
     service: http://linkding.linkding.svc:9090
   - hostname: docs.matv.io
     service: http://docmost.docmost.svc:3000
+  - hostname: vault.matv.io
+    service: http://vaultwarden.vaultwarden.svc:8080
   - service: http_status:404
