@@ -139,6 +139,13 @@ let
       wait "$pid" || rm -f "$buses"
     done
   '';
+  # Cheat sheet lines; mantle's lock is in screen-lock.nix.
+  lockKeys =
+    if hostName == "mantle" then
+      " │    Super + L          Lock + monitors off / wake them   │\n"
+      + " │    Super + Shift + L  Focus right (instead of Super+L)  │"
+    else
+      " │    Super + Shift + L  Lock screen                       │";
   keybinds = pkgs.writeShellScriptBin "keybinds" ''
     cat <<'CHEATSHEET'
  ┌─────────────────────────────────────────────────────────┐
@@ -167,7 +174,7 @@ let
  │    Super + Mouse L    Move window                       │
  │    Super + Mouse R    Resize window                     │
  │    Super + Shift + P  Picture-in-picture                │
- │    Super + Shift + L  Lock screen                       │
+${lockKeys}
  ├─────────────────────────────────────────────────────────┤
  │  Workspaces                                             │
  │    Super + 1-0        Focus workspace 1-10              │
@@ -286,7 +293,8 @@ in
         (bind "SUPER + Q" "hl.dsp.window.close()")
         (bind "SUPER + F" "hl.dsp.window.fullscreen()")
         (bind "SUPER + h" (focusDirection "left"))
-        (bind "SUPER + l" (focusDirection "right"))
+        # On mantle Super+L locks (screen-lock.nix).
+        (bind (if hostName == "mantle" then "SUPER + SHIFT + L" else "SUPER + l") (focusDirection "right"))
         (bind "SUPER + j" (focusDirection "down"))
         (bind "SUPER + k" (focusDirection "up"))
         # Screenshot keybindings (area selections freeze screen via hyprpicker)
@@ -322,8 +330,10 @@ in
       # `dont_inhibit` (bindp): these stay with mantle even while an app captures
       # the keyboard, e.g. the Mac mini window (mac-mini-desktop.nix), where
       # every other Super bind reaches the mac as Cmd.
+      ++ lib.optional (hostName != "mantle") (
+        bindp "SUPER + SHIFT + L" (exec "${pkgs.hyprlock}/bin/hyprlock")
+      )
       ++ [
-        (bindp "SUPER + SHIFT + L" (exec "${pkgs.hyprlock}/bin/hyprlock"))
         # Relative workspace movement
         (bindp "SUPER + period" (focusWorkspace "+1"))
         (bindp "SUPER + comma" (focusWorkspace "-1"))

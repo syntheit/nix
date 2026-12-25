@@ -20,6 +20,7 @@
     ./modules/opencode.nix
     ./modules/agents.nix
     ./modules/hyprland.nix
+    ./modules/screen-lock.nix
     ./modules/vestal.nix
     ./modules/telmo.nix
     ./modules/power-entries.nix
