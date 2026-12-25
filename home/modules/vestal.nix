@@ -195,16 +195,18 @@ in
           type = "systemHealth";
           title = "Systems";
           provider = "foyer";
+          # Over Tailscale, except conduit, which is not on this tailnet. IPs, not
+          # MagicDNS names: mini drops concurrent lookups.
           hosts = [
             # No name: the local machine shows under its own hostname.
             { source = "local"; }
             {
               name = "harbor";
-              url = "https://harbor.matv.io";
+              url = "http://100.109.63.87:8420";
             }
             {
               name = "raven";
-              url = "https://raven.matv.io";
+              url = "http://100.98.64.97:8420";
             }
             {
               name = "conduit";
@@ -212,22 +214,16 @@ in
             }
             {
               name = "vista";
-              # foyer api-only on vista, over Tailscale (not public; port 8420 is
-              # open on tailscale0 only). IP, not MagicDNS: mini drops concurrent lookups.
               url = "http://100.96.21.56:8420";
             }
             {
               name = "bedrock";
-              # foyer api-only on bedrock, over Tailscale (not public; port 8420 is
-              # not opened in the firewall). IP, not MagicDNS: mini drops concurrent lookups.
               url = "http://100.69.189.42:8420";
             }
           ]
           # Not on mantle itself, where the local entry already covers it.
           ++ lib.optional (hostName != "mantle") {
             name = "mantle";
-            # foyer api-only on mantle, over Tailscale (not public; port 8420 is
-            # not opened in the firewall). IP, not MagicDNS: mini drops concurrent lookups.
             url = "http://100.75.104.50:8420";
           };
         };

@@ -25,21 +25,17 @@
     user = "droid";
   };
 
-  # Foyer — server dashboard
+  # Foyer: server stats for vestal, over Tailscale only.
   services.foyer = {
     enable = true;
     domain = "raven.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    apiKeyFiles = [ config.sops.secrets.foyer_api_key.path ];
     authorizedKeys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
     ];
-    services = {
-      "Website" = { url = "https://matv.io"; };
-      "Status" = { url = "https://status.matv.io"; };
-    };
-    # Read CPU temperature from Android host via SSH
-    temperatureCommand = "ssh -p 8022 -i /var/lib/foyer/android-ssh-key -o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $(ip route | awk '/default/ {print $3}') 'for z in /sys/class/thermal/thermal_zone*/; do t=$(cat \"$z/type\" 2>/dev/null); case \"$t\" in BIG|MID|LITTLE) echo $(( $(cat \"$z/temp\") / 1000 ));; esac; done' | sort -rn | head -1";
+    # CPU temperature from the Android host. The key can only run the script that
+    # phone-temps.sh installs there, which prints one °C value per CPU cluster.
+    temperatureCommand = "ssh -p 8022 -i ${config.sops.secrets.foyer_phone_ssh_key.path} -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $(ip route | awk '/default/ {print $3}') | sort -rn | head -1";
   };
 
   # construct — Daniel's life portal (moved from harbor 2026-11-02). Public at construct.matv.io via this tunnel;
@@ -58,11 +54,6 @@
 
   # Nightly push of /var/lib/construct (DB via VACUUM INTO, blobs incremental) to harbor; restore notes in the module.
   services.constructBackup.push.enable = true;
-
-  # Copy SSH key so the foyer user can read it (SSH rejects keys not owned by the caller)
-  systemd.services.foyer.serviceConfig.ExecStartPre = [
-    "+${pkgs.coreutils}/bin/install -m 0600 -o foyer -g foyer /home/droid/.ssh/mainkey /var/lib/foyer/android-ssh-key"
-  ];
 
   # Override deprecated option set by nixos-avf module
   services.resolved.settings.Resolve.DNSSEC = lib.mkForce "false";
@@ -225,7 +216,6 @@
       "raven" = {
         ingress = {
           "matv.io" = "http://localhost:3000";
-          "raven.matv.io" = "http://localhost:8420";
           "raven-ssh.matv.io" = "ssh://localhost:22";
           "construct.matv.io" = "http://localhost:4322";
         };

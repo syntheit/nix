@@ -34,6 +34,12 @@ creation_rules:
       - age:
           - *raven
           - *daniel
+  # foyer's key on raven's phone; it can only print temperatures (hosts/raven/phone-temps.sh).
+  - path_regex: secrets/raven-foyer-phone\.yaml$
+    key_groups:
+      - age:
+          - *raven
+          - *daniel
   - path_regex: secrets/raven\.yaml$
     key_groups:
       - age:

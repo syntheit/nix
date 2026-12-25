@@ -4,7 +4,6 @@
   sops.defaultSopsFile = ../../secrets/raven.yaml;
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   sops.secrets.foyer_jwt_secret = { owner = "foyer"; };
-  sops.secrets.foyer_api_key = { owner = "foyer"; };
 
   # OpenRouter key for opencode — pulled from the shared secret file (raven's
   # default sops file is raven.yaml, so override sopsFile just for this one).
@@ -26,6 +25,13 @@
   sops.secrets.construct_secrets_key = {
     sopsFile = ../../secrets/construct-secrets.yaml; # own file (raven + daniel), so adding it didn't need to reopen raven.yaml
     owner = "droid";
+    mode = "0400";
+  };
+
+  # foyer's own key on the phone, which can only print temperatures (phone-temps.sh).
+  sops.secrets.foyer_phone_ssh_key = {
+    sopsFile = ../../secrets/raven-foyer-phone.yaml;
+    owner = "foyer";
     mode = "0400";
   };
 

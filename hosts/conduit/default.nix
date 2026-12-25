@@ -28,13 +28,12 @@
   malli.conduit.upstream.bootstrapPkg = "nuc";
   malli.conduit.upstream.git = "nuc";
 
-  # Foyer — server dashboard (API-only, no frontend needed)
+  # Foyer: server stats for vestal. Public behind Caddy, because conduit is not
+  # on the personal tailnet; requests are signed with the key below.
   services.foyer = {
     enable = true;
-    mode = "api-only";
     domain = "conduit.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    apiKeyFiles = [ config.sops.secrets.foyer_api_key.path ];
     authorizedKeys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
     ];
@@ -327,22 +326,16 @@
         }
       '';
     };
-    virtualHosts."harbor.matv.io" = {
-      extraConfig = ''
-        import hardening
-        encode gzip zstd
-        reverse_proxy 10.100.0.2:8420 {
-          flush_interval -1
-          header_up X-Real-IP {remote_host}
-          header_up X-Forwarded-For {remote_host}
-          header_up X-Forwarded-Proto {scheme}
-        }
-      '';
-    };
     virtualHosts."conduit.matv.io" = {
       extraConfig = ''
         import hardening
-        reverse_proxy localhost:8420
+        # All vestal needs. Foyer's API also answers with its old login page.
+        handle /api/health {
+          reverse_proxy localhost:8420
+        }
+        handle {
+          respond 404
+        }
       '';
     };
     virtualHosts."games.matv.io" = {
@@ -393,7 +386,7 @@
         maxretry = 3;
         findtime = "10m";
         logpath = lib.concatMapStringsSep "\n          " (h: "/var/log/caddy/access-${h}.log") [
-          "watch.matv.io" "watch2.matv.io" "photos.matv.io" "library.matv.io" "harbor.matv.io"
+          "watch.matv.io" "watch2.matv.io" "photos.matv.io" "library.matv.io"
           "conduit.matv.io" "games.matv.io" "games.matv.io:8443" "lumen.matv.io" "status.matv.io"
         ];
       };
@@ -416,6 +409,8 @@
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
+    # The config sits at a fixed path, so without this a rebuild leaves the old one running.
+    restartTriggers = [ config.environment.etc."gatus/config.yaml".source ];
     serviceConfig = {
       ExecStart = "${pkgs.gatus}/bin/gatus";
       DynamicUser = true;
@@ -597,13 +592,6 @@
       - name: Website
         group: raven
         url: https://matv.io
-        interval: 2m
-        conditions:
-          - "[STATUS] < 500"
-
-      - name: Dashboard
-        group: raven
-        url: https://raven.matv.io
         interval: 2m
         conditions:
           - "[STATUS] < 500"
