@@ -32,3 +32,9 @@ spec:
   builtinLocale: C.UTF-8
   locale: C
   databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      # CNPG closes each database to everyone but its owner. Without this the
+      # hourly dump job fails.
+      - name: backup
+        type: grant

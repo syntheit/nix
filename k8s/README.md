@@ -66,6 +66,10 @@ In `infrastructure/configs/databases/`, all in namespace `databases`:
    `encoding: UTF8`, `localeProvider: builtin`, `builtinLocale: C.UTF-8` and
    `locale: C` (see `memos.yaml`).
 
+Every `Database` also needs `spec.permissions.connect` with `name: backup` and
+`type: grant` (see `memos.yaml`): CNPG closes each database to all but its owner,
+and the hourly dump job fails until it can read them all.
+
 Set those locale fields on every app database, because the cluster's default
 `C` locale makes case-insensitive search fold only ASCII; they cannot be changed
 later.

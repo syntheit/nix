@@ -1,0 +1,19 @@
+# CNPG's default database, unused by apps. Declared only so that the dump job
+# can connect to it to list the others.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: app
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: app
+  owner: app
+  databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      - name: backup
+        type: grant
