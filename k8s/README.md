@@ -13,7 +13,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
 - `apps/memos/`: Memos
 - `apps/linkding/`: Linkding
-- `apps/paperless/`: Paperless-ngx (not running yet, see below)
+- `apps/paperless/`: Paperless-ngx
 - `components/filesync/`: the agent that keeps an app's files on every node
 - `apps/docmost/`: Docmost and its Redis
 - `apps/vaultwarden/`: Vaultwarden
@@ -296,8 +296,9 @@ is down. Saving does not.
 
 ## Paperless
 
-`paperless.matv.io`, at 0 replicas until the data has moved. Redis, the web
-server, the task worker and the scheduler run in one pod. There is no consume
+`paperless.matv.io` has run here since 2026-12-25. The old service on harbor is off,
+with its data under `/arespool/appdata/paperless` as it was at the move. Runbook
+and copies: `/arespool/backups/pre-k3s-2026-12-25/`. Redis, the web server, the task worker and the scheduler run in one pod. There is no consume
 folder (upload in the browser or the app), no Tika or Gotenberg (no Office
 files or e-mails), and no exporter.
 

@@ -5,9 +5,9 @@ metadata:
   name: paperless
   namespace: paperless
 spec:
-  # 0 until the data has moved. Never more than 1: two copies would run two
-  # schedulers and write documents on two nodes.
-  replicas: 0
+  # Never more than 1: two copies would run two schedulers and write documents
+  # on two nodes.
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -126,8 +126,7 @@ spec:
                 secretKeyRef:
                   name: paperless-db
                   key: PAPERLESS_DBPASS
-            # Not in git until the cutover: the key of the old server, so that
-            # sessions and tokens stay valid.
+            # The key of the old server, so that sessions and tokens stay valid.
             - name: PAPERLESS_SECRET_KEY
               valueFrom:
                 secretKeyRef:
