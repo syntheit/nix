@@ -177,8 +177,10 @@ written since the move would stay behind in Postgres.
 
 ## Linkding
 
-Not running yet: the Deployment has `replicas: 0` and `links.matv.io` still
-points at harbor. Set it to 1 only after the data is moved.
+`links.matv.io` has run here since 2026-12-25. The old container on harbor is
+stopped and its data under `/arespool/appdata/linkding` stays as it was at the
+move. The runbook, with the way back, is in
+`/arespool/backups/pre-k3s-2026-12-24/linkding-move/`.
 
 Bookmarks are in the `linkding` database. Saved pages, favicons and previews
 (2.6 GB) are files, and every node keeps a full copy in

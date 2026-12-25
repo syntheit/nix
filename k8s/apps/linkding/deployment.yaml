@@ -5,9 +5,9 @@ metadata:
   name: linkding
   namespace: linkding
 spec:
-  # 0 until the data is moved. Never more than 1: two copies would write files
-  # on two nodes and run two task queues.
-  replicas: 0
+  # Never more than 1: two copies would write files on two nodes and run two
+  # task queues.
+  replicas: 1
   strategy:
     type: Recreate
   selector:
