@@ -38,7 +38,10 @@ in
 {
   virtualisation.oci-containers.containers = {
     # ===== VAULTWARDEN (standalone, SQLite) =====
+    # Moved to the k3s cluster on 2026-12-25 (k8s/apps/vaultwarden). Kept, not
+    # started: its data is the state at the move, for going back.
     vaultwarden = {
+      autoStart = false;
       image = "vaultwarden/server:latest";
       environmentFiles = [ config.sops.templates."vaultwarden.env".path ];
       ports = [ "127.0.0.1:29446:80" ];
