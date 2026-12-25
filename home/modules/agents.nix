@@ -28,7 +28,9 @@ let
       };
       enabledPlugins = {
         "kit@syntheit" = true;
-        "impeccable@syntheit" = true;
+        # Replaced by kit's design skill. It ran a downloaded binary, not covered
+        # by its pin, after every edit in every repo.
+        "impeccable@syntheit" = false;
       };
       # No Claude attribution anywhere: no Co-Authored-By trailer in commits,
       # no "Generated with Claude Code" in PRs, no session link.
@@ -86,10 +88,8 @@ let
       update='set -e
         claude plugin marketplace update syntheit >/dev/null 2>&1 ||
           claude plugin marketplace add ${kitUrl} >/dev/null
-        for p in kit impeccable; do
-          claude plugin install "$p@syntheit" >/dev/null 2>&1 || true
-          claude plugin update "$p@syntheit" >/dev/null
-        done
+        claude plugin install kit@syntheit >/dev/null 2>&1 || true
+        claude plugin update kit@syntheit >/dev/null
       '
       # Last line of each host's output: "<claude version> <kit commit>".
       # shellcheck disable=SC2016
