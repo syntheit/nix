@@ -21,7 +21,7 @@
     ./disko.nix
     ./secrets.nix
     ./invidious.nix
-    ./nix-builder.nix
+    ../../modules/mini-builder-client.nix # aarch64 builds go to the mini
     ./deus-cli-release.nix # mini rsyncs signed deus CLI releases here (rrsync-only user)
     ./wg0-watchdog.nix # rebind wg0 when the conduit handshake goes stale (home WAN blips + double NAT)
     ./zot.nix # zot OCI registry on :5001
@@ -59,6 +59,8 @@
   # runs-on change (git history: "Run pg, e2e and visual pushes on the
   # self-hosted vista runner").
   retrospendCi.enable = false;
+
+  services.miniBuilder.maxJobs = 8;
 
   networking.hostName = "vista";
   networking.useDHCP = lib.mkDefault true;
