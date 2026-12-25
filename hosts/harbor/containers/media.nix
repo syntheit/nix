@@ -246,7 +246,10 @@ in
       ports = [ "127.0.0.1:8191:8191" ];
       extraOptions = [ "--network=downloader_media_network" ];
     };
+    # Moved to the k3s cluster on 2026-12-25 (k8s/apps/memos). Kept, not
+    # started: its data is the state at the move, for going back.
     memos = {
+      autoStart = false;
       image = "neosmemo/memos:stable";
       user = "1000:1000";
       ports = [ "127.0.0.1:5230:5230" ];
