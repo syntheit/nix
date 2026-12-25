@@ -58,6 +58,32 @@ vim.opt.undofile = true
 vim.opt.swapfile = false
 vim.opt.backup = false
 
+-- Temp files hold decrypted secrets (sops, sudoedit): leave no copy in undo or shada.
+local function is_temp(path)
+  path = vim.fs.normalize(path)
+  local roots = {
+    "/tmp", "/private/tmp", "/var/tmp", "/private/var/tmp",
+    "/var/folders", "/private/var/folders", "/dev/shm",
+  }
+  if (vim.env.TMPDIR or "") ~= "" then
+    roots[#roots + 1] = vim.fs.normalize(vim.env.TMPDIR)
+  end
+  for _, root in ipairs(roots) do
+    if vim.startswith(path, root .. "/") then return true end
+  end
+  return false
+end
+vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
+  group = vim.api.nvim_create_augroup("temp-file-privacy", { clear = true }),
+  callback = function(args)
+    if is_temp(vim.api.nvim_buf_get_name(args.buf)) then
+      vim.bo[args.buf].undofile = false
+      vim.b[args.buf].no_format = true
+      vim.o.shada = "" -- whole session: registers are global
+    end
+  end,
+})
+
 -- Performance
 vim.opt.updatetime = 250
 vim.opt.timeoutlen = 300 -- Faster which-key popup
@@ -654,10 +680,10 @@ require("lazy").setup({
           sh = { "shfmt" },
           bash = { "shfmt" },
         },
-        format_on_save = {
-          timeout_ms = 500,
-          lsp_format = "fallback",
-        },
+        format_on_save = function(buf)
+          if vim.b[buf].no_format then return end
+          return { timeout_ms = 500, lsp_format = "fallback" }
+        end,
       })
       map("n", "<leader>cf", function()
         require("conform").format({ async = true, lsp_format = "fallback" })
