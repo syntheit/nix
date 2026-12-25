@@ -9,6 +9,7 @@ keys:
   - &mini age1k47kd4m2td96frm7k76crmc54hqkyz6rq3j25x8nzq0nr0umfygsqk5xx7
   - &bedrock age1gs3q5eaaflpdwravekhtx6qw4x5vu363r9c5f5qr9t8kht78c42squy3tx
   - &daniel age179l0hwpm4h40raspjng5hscgfnl4ycng8sragp9kfsyu8ej849mqn4797w
+  - &flux age18fn3nghslw0jgfjvyl4nu6ywa2vw3cqcej5vsd2zm9zlhs4pz9us4p8lg8
 
 creation_rules:
   - path_regex: secrets/events-meta\.yaml$
@@ -101,4 +102,16 @@ creation_rules:
           - *vista
           - *fajita
           - *mini
+          - *daniel
+  # Secrets that Flux decrypts in the cluster. &flux is the cluster's key.
+  - path_regex: k8s/.*\.sops\.yaml$
+    encrypted_regex: ^(data|stringData)$
+    key_groups:
+      - age:
+          - *flux
+          - *daniel
+  # The private half of &flux, needed only to bootstrap the cluster.
+  - path_regex: secrets/flux-age\.yaml$
+    key_groups:
+      - age:
           - *daniel

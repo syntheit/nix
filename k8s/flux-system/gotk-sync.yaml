@@ -1,0 +1,57 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m
+  # The repo is public, so there is no secretRef and no write access.
+  url: https://github.com/syntheit/nix
+  ref:
+    branch: main
+  # Only fetch /k8s: the NixOS config is none of the cluster's business.
+  ignore: |
+    /*
+    !/k8s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./k8s/flux-system
+  # The owner wants nothing deleted automatically: removing a file from git
+  # must not remove a service.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+# No dependsOn flux-system: apps only need the controllers, which are already
+# running by the time this exists, and a broken Flux update must not block
+# app fixes.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  # Report Ready only once the workloads are healthy.
+  wait: true
+  path: ./k8s/apps
+  # The owner wants nothing deleted automatically: removing a file from git
+  # must not remove a service.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
