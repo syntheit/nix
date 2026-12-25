@@ -1,0 +1,17 @@
+# Reads everything, changes nothing. Used by ../backups.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: backup
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: backup
+  login: true
+  inRoles:
+    - pg_read_all_data
+  passwordSecret:
+    name: backup-db

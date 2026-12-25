@@ -1,0 +1,11 @@
+# Memos (notes.matv.io). See ../../README.md for the rollout state.
+# No namespace or label transformers: they would edit the encrypted Secret
+# after sops signed it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - memos-dsn.sops.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml

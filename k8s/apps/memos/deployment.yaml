@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memos
+  namespace: memos
+spec:
+  # 0 until the data has been moved from harbor's container into Postgres:
+  # started on an empty database, Memos lets the first visitor create the admin.
+  replicas: 0
+  # Never two copies at once: an upgrade migrates the database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: memos
+  template:
+    metadata:
+      labels:
+        app: memos
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would otherwise set MEMOS_PORT=tcp://... for the Service
+      # named "memos", which Memos reads as its own port setting.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's "nonroot" user. Its entrypoint only switches user when
+        # started as root.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # vista is 160 ms from the database's usual home.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [bedrock, harbor]
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: memos
+          image: neosmemo/memos:26.11.3@sha256:544d36b5f2a0747addb16e320bd601fddf626e29d71ddcbd371c3443c2636274
+          ports:
+            - name: http
+              containerPort: 5230
+          env:
+            - name: MEMOS_DRIVER
+              value: postgres
+            - name: MEMOS_PORT
+              value: "5230"
+            - name: MEMOS_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: memos-dsn
+                  key: MEMOS_DSN
+          # Migrations run before the port opens.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          # /healthz also pings the database, so it must not drive restarts.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/memos
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Lost with the pod. Attachments must be stored in the database (see
+        # README) for this to be safe.
+        - name: data
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

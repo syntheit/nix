@@ -1,0 +1,15 @@
+# Cloudflare tunnel: how apps are reached from outside, with no open ports.
+# No namespace or label transformers: they would edit the encrypted Secret
+# after sops signed it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - tunnel-credentials.sops.yaml
+  - deployment.yaml
+# The hash in the name rolls the pods when the config changes.
+configMapGenerator:
+  - name: cloudflared-config
+    namespace: cloudflared
+    files:
+      - config.yaml

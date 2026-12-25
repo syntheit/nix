@@ -1,0 +1,15 @@
+# Hourly database dumps onto the disks of harbor and bedrock.
+# No namespace or label transformers: they would edit the encrypted Secret
+# after sops signed it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - backup-db-secret.sops.yaml
+  - harbor
+  - bedrock
+configMapGenerator:
+  - name: db-dump
+    namespace: backups
+    files:
+      - dump.sh

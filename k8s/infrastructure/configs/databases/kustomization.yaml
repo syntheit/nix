@@ -3,3 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - cluster.yaml
+  - memos-db-secret.sops.yaml
+  - memos.yaml
+  - backup-db-secret.sops.yaml
+  - backup.yaml

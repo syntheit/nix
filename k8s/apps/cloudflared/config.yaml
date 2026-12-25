@@ -1,0 +1,9 @@
+# The tunnel's hostnames live here, not in the Cloudflare dashboard.
+tunnel: 7440d1f3-6c20-4697-939c-1858c1f8acb2
+credentials-file: /etc/cloudflared/credentials/credentials.json
+metrics: 0.0.0.0:2000
+no-autoupdate: true
+ingress:
+  - hostname: notes.matv.io
+    service: http://memos.memos.svc:5230
+  - service: http_status:404

@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: memos-dsn
+    namespace: memos
+type: Opaque
+stringData:
+    MEMOS_DSN: ENC[AES256_GCM,data:miy8vXcdBJG2CNrdlyMpzrYkH7clFCNhSyGMGAFmPr7A2Uh9rUglzY5Q6WDsjUHvQwe73feEsktvuq7frRbNuuSOoRcxiBcm+kaSv3Ap7QREMOcYYTCM7FcTEsbZ4QIPZxHPc+z4dO4ZBvuvJnw2k8d2aU1Fs5qgIYn4sQD73eLq7Q==,iv:m3ddVSym3DqhOCMUslY53n49QwyPYP3gmTarj1H2g6Y=,tag:dtVWoQpdA1ewF72y8FboaQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBseTVFUVFseDVVb09pZ1RI
+            NTdpVjN4L3NaYnR5bVFxSVd1M2ZGc2x5bndRCjRXOHhvZ0c0WGJ1T2VQZGQ2VWxH
+            TU40ZE9DTHlLR1JsTG1WUUxSZU9xbDQKLS0tIEZnNXA1S2hvNk9DMTIzYkVwL29v
+            SzQrZWlQRi91Q1NXaU5tZjJkZnVQWU0KHP+u6nBY33bYu4hZXTF11ksgH1f4J/IS
+            K95ybupgehXUtnA6PrDQ2xPnnoyxNF2z34N6imkbfZ+cZY4UKF/E1A==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age18fn3nghslw0jgfjvyl4nu6ywa2vw3cqcej5vsd2zm9zlhs4pz9us4p8lg8
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBxamI0cm96dVlsZVVsZjJ2
+            VVRZNWMwbGZnbVd4WncvbG5jUW5jMHpXSlNFCnZhQjVtcUViSTY5cWd4Vk1ZanNk
+            N25oaDFzVHBqeUtpcUFodFQ1VlFvNzQKLS0tIHJJb0dSVUdYbStBZXRLcTNJV0po
+            eWpRdk1mTXVjRkdOY0dzVFRJTzdFZ0EKadCfGXqolJf7HVXUQSWxnEYNGcJ1IXzD
+            40yV8t3/0zWDJPGOmN6hGVwyAO7LM6tAg3n9HYeiYzadSJMd6/wDzw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age179l0hwpm4h40raspjng5hscgfnl4ycng8sragp9kfsyu8ej849mqn4797w
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-25T04:37:43Z"
+    mac: ENC[AES256_GCM,data:8v/nYxTXQ4zjS4krXZze+ZtAiI4VobZVJ4mKLkMbNqCgFlw/HOYbepd8igPqVrYDCxUOr9xuKRk8f2JbbEi2Y7HejNbgo1ezmvU7V44H60IGSQhKhP1ZfuogOGgW7zbbg5J3Om5Kt+PgsyWvacp0Ydjmv32vphNqLqgUCgdII8k=,iv:WZ90dOygdUyUzHDyHpe00/AzZIzPt4AiIcaPhoRIwKw=,tag:vAKuG32DIFLQHNhU5Sn7Yg==,type:str]
+    version: 3.13.3

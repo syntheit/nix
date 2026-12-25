@@ -7,9 +7,11 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 
 - `flux-system/`: Flux itself (v2.9.6, from `flux install --export`) and what it syncs (`gotk-sync.yaml`)
 - `infrastructure/controllers/`: the CloudNativePG operator, three CoreDNS copies (an autoscaler pinned at 3) and the `local-path-retain` storage class
-- `infrastructure/configs/`: objects that need the operator, such as the Postgres cluster
+- `infrastructure/configs/`: objects that need the operator, such as the Postgres cluster, and the database dumps (`backups/`)
 - `apps/`: one folder per app, listed in `apps/kustomization.yaml`
 - `apps/canary/`: throwaway app for failover tests
+- `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
+- `apps/memos/`: Memos (not running yet, see below)
 
 ## How a change reaches the cluster
 
@@ -49,8 +51,8 @@ database is CloudNativePG's default and nothing uses it.
 A commit returns once two instances have it. With one node down, the database
 should keep working. With two down, nothing is promoted and writes wait.
 
-**No backups yet.** Replicas are not backups: a dropped table is dropped on all
-three.
+Replicas are not backups: a dropped table is dropped on all three. See
+[Backups](#backups).
 
 ### Add a database for an app
 
@@ -86,6 +88,85 @@ the first deploy.
 A node that is gone for good leaves its instance Pending. `destroy main <instance>`
 removes that instance **and its claim** so a new one is built. Only do that on
 purpose.
+
+## Expose an app
+
+Nothing listens on a public port. `cloudflared` makes outbound connections to
+Cloudflare and forwards each hostname to a Service. An app needs both:
+
+1. An ingress rule in `apps/cloudflared/config.yaml`, above the final
+   `http_status:404`, pointing at `http://<service>.<namespace>.svc:<port>`.
+   Pushing it restarts the pods with the new config.
+2. A DNS record pointing the hostname at tunnel
+   `7440d1f3-6c20-4697-939c-1858c1f8acb2` (a proxied CNAME to
+   `<tunnel id>.cfargotunnel.com`, or `cloudflared tunnel route dns`). This is
+   not in git.
+
+A `NetworkPolicy` like `apps/memos/networkpolicy.yaml` keeps other pods away
+from the app.
+
+## Backups
+
+Two CronJobs in namespace `backups` run `pg_dump -Fc` for every database that
+is not a template and allows connections, so a new database is included by
+itself. They read from the replicas (`main-ro`).
+
+| Node | When | Folder | Off-site |
+|---|---|---|---|
+| harbor | :07 | `/var/lib/harbor-backups/db-dumps/k3s` | harbor's nightly restic backup |
+| bedrock | :37 | `/var/lib/k3s-db-dumps` | no |
+
+Each database has `<name>/hourly/` (the last 48) and `<name>/daily/` (the last
+14 days, each the latest good dump of that day). Times are UTC. Files are
+readable by root only. Old files are removed by count, and only after a new
+good dump, so failures never age out what is there.
+
+A run fails if any database fails. **Nothing alerts on that.** Check with:
+
+    sudo k3s kubectl -n backups get cronjobs,jobs
+    sudo k3s kubectl -n backups logs job/<job>
+
+Not covered:
+
+- Roles, passwords and database definitions. They come from git.
+- Anything that is not in Postgres, such as files in a volume.
+- A table with row-level security, or a large object, makes that database's dump
+  fail: the `backup` role can only read (`pg_read_all_data`). An app that uses
+  either needs this solved before it moves here.
+- harbor's restic exclude list also applies, so a database named like an
+  excluded folder (`cache`, `logs`, `metadata`) would not go off-site.
+
+### Restore one database
+
+This replaces the objects in the database with those in the dump. First stop
+the app: [pause Flux](#pause-flux), then `kubectl scale` its Deployment to 0.
+On the node that has the dump (here harbor, database `memos`):
+
+    k() { sudo k3s kubectl "$@"; }
+    sudo ls /var/lib/harbor-backups/db-dumps/k3s/memos/hourly
+    primary=$(k -n databases get cluster main -o jsonpath='{.status.currentPrimary}')
+
+    sudo cat /var/lib/harbor-backups/db-dumps/k3s/memos/hourly/<file>.dump \
+      | k -n databases exec -i "$primary" -c postgres -- \
+          pg_restore -d memos --clean --if-exists --single-transaction
+
+Then resume Flux, which scales the app back. After losing the whole cluster, let
+git create the roles and empty databases first, then restore into them.
+
+## Memos rollout
+
+State: deployed with `replicas: 0`. `notes.matv.io` is still served by harbor's
+container, which keeps its data in SQLite under `/arespool/appdata/memos`.
+
+Left to do, in this order:
+
+1. Stop harbor's container and move the data into the `memos` database.
+2. Make sure attachments are stored in the database, not as local files (Memos
+   stores them as local files by default). The pod's data folder is an
+   `emptyDir`: local files there are lost with the pod. Existing local files
+   have to be moved too, or the Deployment needs a real volume.
+3. Set `replicas: 1` in `apps/memos/deployment.yaml`.
+4. Point `notes.matv.io` at the tunnel above.
 
 ## What is kept when something is removed
 

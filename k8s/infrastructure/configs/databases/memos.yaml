@@ -1,0 +1,29 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: memos
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: memos
+  login: true
+  passwordSecret:
+    name: memos-db
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: memos
+  namespace: databases
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  cluster:
+    name: main
+  name: memos
+  owner: memos
+  encoding: UTF8
+  databaseReclaimPolicy: retain

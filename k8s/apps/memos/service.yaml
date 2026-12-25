@@ -1,0 +1,14 @@
+# ClusterIP only: NodePort, hostPort and externalIPs bypass the NixOS firewall.
+apiVersion: v1
+kind: Service
+metadata:
+  name: memos
+  namespace: memos
+spec:
+  type: ClusterIP
+  selector:
+    app: memos
+  ports:
+    - name: http
+      port: 5230
+      targetPort: http
