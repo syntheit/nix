@@ -95,12 +95,46 @@ plugin](https://cloudnative-pg.io/docs/1.31/kubectl-plugin/) shows replication
 lag (`status main`) and moves the primary (`promote main main-2`).
 
 CloudNativePG has no preferred primary. If it sits on vista (160 ms from the US
-nodes), every query pays for that: move it back with `promote`. Check this after
-the first deploy.
+nodes), every query pays for that. The [primary guard](#primary-guard) moves it
+back.
 
 A node that is gone for good leaves its instance Pending. `destroy main <instance>`
 removes that instance **and its claim** so a new one is built. Only do that on
 purpose.
+
+### Primary guard
+
+`infrastructure/configs/databases/primary-guard/` is a CronJob that runs every 5
+minutes. If the primary is on a node other than bedrock or harbor, it does what
+`kubectl cnpg promote` does and moves it to bedrock, or else harbor.
+
+It waits unless the cluster is healthy with all instances ready, the primary has
+been in place for 10 minutes, and the new primary is ready, on a schedulable
+node, streaming and less than 16 MB behind. The log says why it waited. It does
+not fail when it waits, and nothing alerts if it keeps waiting.
+
+It also undoes a `promote` to vista by hand after 10 minutes. Turn it off first.
+
+Moving the primary drops every connection and stops writes for about 20 seconds.
+If the new primary does not take over, see [promotion held
+back](https://cloudnative-pg.io/docs/1.31/failover/#promotion-held-back).
+
+Turn it off: set `suspend: true` in `primary-guard/cronjob.yaml` and push.
+
+Run it now and read what it did:
+
+    k() { sudo k3s kubectl -n databases "$@"; }
+    k create job --from=cronjob/primary-guard guard-test
+    k logs -f job/guard-test
+    k delete job guard-test
+
+This is a real run: it moves the primary if every condition holds. To see it act,
+`promote` the instance on vista, wait 10 minutes, then run it.
+
+Tests: `python3 -m unittest discover -s k8s/infrastructure/configs/databases/primary-guard`.
+
+It copies a patch from CloudNativePG 1.31.0. Compare with `promote.go` before
+upgrading the operator.
 
 ## Expose an app
 
