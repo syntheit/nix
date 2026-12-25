@@ -222,7 +222,14 @@ in
               # not opened in the firewall). IP, not MagicDNS: mini drops concurrent lookups.
               url = "http://100.69.189.42:8420";
             }
-          ];
+          ]
+          # Not on mantle itself, where the local entry already covers it.
+          ++ lib.optional (hostName != "mantle") {
+            name = "mantle";
+            # foyer api-only on mantle, over Tailscale (not public; port 8420 is
+            # not opened in the firewall). IP, not MagicDNS: mini drops concurrent lookups.
+            url = "http://100.75.104.50:8420";
+          };
         };
         exchange =
           let

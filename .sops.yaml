@@ -67,6 +67,11 @@ creation_rules:
           - *mantle
           - *vista
           - *daniel
+  - path_regex: secrets/mantle-foyer\.yaml$
+    key_groups:
+      - age:
+          - *mantle
+          - *daniel
   - path_regex: secrets/vista\.yaml$
     key_groups:
       - age:

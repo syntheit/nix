@@ -12,6 +12,9 @@ let
   # The VM controller is enabled iff foyer-vm.enable AND libvirtd is enabled.
   vmControllerEnabled = cfg.vmController.enable && config.virtualisation.libvirtd.enable;
 
+  # Container stats need both foyer's option and docker itself.
+  dockerEnabled = cfg.docker.enable && config.virtualisation.docker.enable;
+
   configJson = builtins.toJSON {
     mode = cfg.mode;
     port = cfg.port;
@@ -152,6 +155,17 @@ in
       };
     };
 
+    docker.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = config.virtualisation.docker.enable;
+      defaultText = lib.literalExpression "config.virtualisation.docker.enable";
+      description = ''
+        Container stats through the docker socket. Turn off on hosts where
+        dockerd is socket-activated and stops when idle, since foyer runs
+        `docker ps` every 30 s and would keep it awake.
+      '';
+    };
+
     vmController = {
       enable = lib.mkEnableOption ''
         the VM control privilege-separated daemon (foyer-vm-controller).
@@ -186,7 +200,7 @@ in
     users.users.foyer = {
       isSystemUser = true;
       group = "foyer";
-      extraGroups = lib.optional config.virtualisation.docker.enable "docker";
+      extraGroups = lib.optional dockerEnabled "docker";
       home = cfg.dataDir;
     };
     users.groups.foyer = { };
@@ -203,13 +217,13 @@ in
     systemd.services.foyer = {
       description = "Foyer server dashboard";
       after = [ "network-online.target" ]
-        ++ lib.optional config.virtualisation.docker.enable "docker.service"
+        ++ lib.optional dockerEnabled "docker.service"
         ++ lib.optional vmControllerEnabled "foyer-vm-controller.service";
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
       requires = lib.optional vmControllerEnabled "foyer-vm-controller.service";
 
-      path = lib.optional config.virtualisation.docker.enable config.virtualisation.docker.package
+      path = lib.optional dockerEnabled config.virtualisation.docker.package
         ++ lib.optional config.boot.zfs.enabled pkgs.zfs
         ++ lib.optional (cfg.nvidiaPackage != null) cfg.nvidiaPackage
         ++ lib.optionals (cfg.temperatureCommand != "") [ pkgs.bash pkgs.openssh pkgs.iproute2 pkgs.coreutils pkgs.gawk ];
@@ -226,7 +240,7 @@ in
         ProtectSystem = "strict";
         ProtectHome = if cfg.extraReadPaths != [ ] then "read-only" else true;
         ReadWritePaths = [ cfg.dataDir ]
-          ++ lib.optional config.virtualisation.docker.enable "/run/docker.sock"
+          ++ lib.optional dockerEnabled "/run/docker.sock"
           # Connect()ing to a Unix socket requires write access on the socket
           # inode at the VFS layer. With ProtectSystem=strict, /run is read-only
           # by default, so we have to whitelist /run/foyer-vm explicitly. Foyer
@@ -243,7 +257,7 @@ in
         ReadOnlyPaths = [ "/proc" "/sys" ] ++ cfg.extraReadPaths;
 
         # Docker socket access for container listing
-        SupplementaryGroups = lib.optional config.virtualisation.docker.enable "docker";
+        SupplementaryGroups = lib.optional dockerEnabled "docker";
       };
     };
 

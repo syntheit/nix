@@ -37,4 +37,10 @@
     mode = "0400";
     restartUnits = [ "construct-worker.service" ];
   };
+
+  # Foyer's JWT signing key. Its own file, mantle + daniel (.sops.yaml).
+  sops.secrets.foyer_jwt_secret = {
+    sopsFile = ../../secrets/mantle-foyer.yaml;
+    owner = "foyer";
+  };
 }

@@ -1,4 +1,4 @@
-{ pkgs, vars, ... }:
+{ config, pkgs, vars, ... }:
 {
   imports = [
     ../../profiles/base.nix
@@ -9,6 +9,7 @@
     ./hardware.nix
     ../../modules/btrbk-root.nix
     ../../modules/deus-cli.nix
+    ../../modules/foyer.nix
     ./secrets.nix
     ./mac-speakers.nix
     ./brightness.nix
@@ -29,6 +30,23 @@
   services.tailscale.enable = true;
   # Trust the Tailscale interface.
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
+  # Foyer: server dashboard (API-only, no frontend needed). Reached over
+  # Tailscale only: port 8420 is NOT opened in the firewall; tailscale0 is a
+  # trusted interface above.
+  services.foyer = {
+    enable = true;
+    mode = "api-only";
+    domain = "mantle.matv.io";
+    allowSignups = false;
+    jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
+    authorizedKeys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
+    ];
+    # services/default.nix stops idle dockerd.
+    docker.enable = false;
+    nvidiaPackage = config.hardware.nvidia.package.bin;
+  };
 
   # SSH — Tailscale-only, key-only. trustedInterfaces above lets Tailscale
   # traffic bypass the firewall; openFirewall=false keeps port 22 closed
