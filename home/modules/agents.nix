@@ -143,6 +143,8 @@ let
   };
 in
 {
+  imports = [ ./ccswap.nix ];
+
   home.packages = [
     kit-sync
     tmux-msg
