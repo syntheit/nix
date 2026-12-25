@@ -14,7 +14,7 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/memos/`: Memos
 - `apps/linkding/`: Linkding
 - `components/filesync/`: the agent that keeps an app's files on every node
-- `apps/docmost/`: Docmost and its Redis (not running yet, see below)
+- `apps/docmost/`: Docmost and its Redis
 - `apps/vaultwarden/`: Vaultwarden (not running yet, see below)
 
 ## How a change reaches the cluster
@@ -241,8 +241,9 @@ apps keep running.
 
 ## Docmost
 
-`docs.matv.io`, not moved yet: Docmost and its Redis have 0 replicas, and DNS
-still points at harbor.
+`docs.matv.io` has run here since 2026-12-25. The old containers on harbor are kept,
+with their data as it was at the move. Runbook and copies:
+`/arespool/backups/pre-k3s-2026-12-25/`.
 
 Pages, users and sessions are in the `docmost` database. `APP_SECRET` signs the
 sessions and encrypts stored secrets, so it must stay the one harbor used.

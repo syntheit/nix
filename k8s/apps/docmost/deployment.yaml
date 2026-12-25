@@ -5,8 +5,8 @@ metadata:
   name: docmost
   namespace: docmost
 spec:
-  # 0 until the data has been moved. Never more than 1: uploads are local files.
-  replicas: 0
+  # Never more than 1: uploads are local files.
+  replicas: 1
   # Never two copies at once: an upgrade migrates the database.
   strategy:
     type: Recreate
