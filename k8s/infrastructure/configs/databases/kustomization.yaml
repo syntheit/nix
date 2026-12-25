@@ -7,6 +7,8 @@ resources:
   - memos.yaml
   - linkding-db-secret.sops.yaml
   - linkding.yaml
+  - docmost-db-secret.sops.yaml
+  - docmost.yaml
   - backup-db-secret.sops.yaml
   - backup.yaml
   - app.yaml

@@ -8,4 +8,6 @@ ingress:
     service: http://memos.memos.svc:5230
   - hostname: links.matv.io
     service: http://linkding.linkding.svc:9090
+  - hostname: docs.matv.io
+    service: http://docmost.docmost.svc:3000
   - service: http_status:404

@@ -1,0 +1,118 @@
+# Only the tunnel reaches Docmost. It fetches link previews from outside, so it
+# may reach the internet, its database and its Redis, and nothing else inside.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: docmost
+  namespace: docmost
+spec:
+  podSelector:
+    matchLabels:
+      app: docmost
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        # Both selectors in one entry: cloudflared pods in that namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflared
+          podSelector:
+            matchLabels:
+              app: cloudflared
+      ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: databases
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: main
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+  namespace: docmost
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  # Redis has no password: only Docmost reaches it, and it reaches nothing.
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: docmost
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+# The file agents talk only to each other.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: files
+  namespace: docmost
+spec:
+  podSelector:
+    matchLabels:
+      app: docmost-files
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: &agents
+        - podSelector:
+            matchLabels:
+              app: docmost-files
+      ports: &files
+        - protocol: TCP
+          port: 8081
+  egress:
+    - to: *agents
+      ports: *files
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

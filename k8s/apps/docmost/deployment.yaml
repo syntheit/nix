@@ -1,0 +1,169 @@
+# Docmost (docs.matv.io). See ../../README.md for the rollout state.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docmost
+  namespace: docmost
+spec:
+  # 0 until the data has been moved. Never more than 1: uploads are local files.
+  replicas: 0
+  # Never two copies at once: an upgrade migrates the database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: docmost
+  template:
+    metadata:
+      labels:
+        app: docmost
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would otherwise set REDIS_PORT and the like for the Services
+      # in this namespace.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The image's "node" user.
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          # vista is 160 ms from the database's usual home.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [bedrock, harbor]
+      # Move off a dead node after 30s instead of the default 5 minutes.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      # The image has no shell, so these are node scripts.
+      initContainers:
+        # A node with a new disk has no files yet: wait for the sync.
+        - name: files-ready
+          image: &image docmost/docmost@sha256:a1cb9a3350daeed0929217df75801962f60ad6552f471f03184eb1e5e5a438e5 # 0.98.2
+          command:
+            - node
+            - -e
+            - |
+              const fs = require('fs');
+              if (!fs.existsSync('/files/.complete')) {
+                console.log("this node's files are not complete yet");
+                process.exit(1);
+              }
+              fs.mkdirSync('/files/storage', { recursive: true });
+          resources: &small
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              memory: 192Mi
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: files
+              mountPath: /files
+        # Docmost rewrites index.html in its own client folder on every start,
+        # so that folder has to be writable.
+        - name: client
+          image: *image
+          command:
+            - node
+            - -e
+            - "require('fs').cpSync('/app/apps/client/dist', '/client', { recursive: true })"
+          resources: *small
+          securityContext: *locked
+          volumeMounts:
+            - name: client
+              mountPath: /client
+      containers:
+        - name: docmost
+          image: *image
+          # Wait out the collaboration lock of a copy that was killed (10s in
+          # Redis). A browser that reconnects while it is still there never
+          # syncs again until the page is reloaded.
+          command:
+            - node
+            - -e
+            - "setTimeout(() => require('/app/apps/server/dist/main'), 12000)"
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: APP_URL
+              value: https://docs.matv.io
+            - name: APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: docmost
+                  key: APP_SECRET
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: docmost
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              value: redis://redis:6379
+          # Migrations run before the port opens.
+          startupProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          # /api/health also checks Postgres and Redis, so it must not drive
+          # restarts.
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
+          securityContext: *locked
+          volumeMounts:
+            - name: files
+              mountPath: /app/data/storage
+              subPath: storage
+            - name: client
+              mountPath: /app/apps/client/dist
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: files
+          persistentVolumeClaim:
+            claimName: files
+        - name: client
+          emptyDir:
+            sizeLimit: 256Mi
+        # Imports and exports are unpacked here.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

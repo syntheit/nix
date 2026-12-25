@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - canary
   - cloudflared
+  - docmost
   - linkding
   - memos

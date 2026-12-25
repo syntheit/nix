@@ -1,0 +1,14 @@
+# ClusterIP only: NodePort, hostPort and externalIPs bypass the NixOS firewall.
+apiVersion: v1
+kind: Service
+metadata:
+  name: docmost
+  namespace: docmost
+spec:
+  type: ClusterIP
+  selector:
+    app: docmost
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

@@ -12,8 +12,9 @@ The nodes themselves are NixOS (`modules/k3s-server.nix`).
 - `apps/canary/`: throwaway app for failover tests
 - `apps/cloudflared/`: the Cloudflare tunnel, one copy per node
 - `apps/memos/`: Memos
-- `apps/linkding/`: Linkding (not running yet, see below)
+- `apps/linkding/`: Linkding
 - `components/filesync/`: the agent that keeps an app's files on every node
+- `apps/docmost/`: Docmost and its Redis (not running yet, see below)
 
 ## How a change reaches the cluster
 
@@ -236,6 +237,35 @@ before the app is applied. harbor's restic already takes all of
 
 Changing the script restarts every app's file agents, one node at a time. The
 apps keep running.
+
+## Docmost
+
+`docs.matv.io`, not moved yet: Docmost and its Redis have 0 replicas, and DNS
+still points at harbor.
+
+Pages, users and sessions are in the `docmost` database. `APP_SECRET` signs the
+sessions and encrypts stored secrets, so it must stay the one harbor used.
+
+Uploads are files (Docmost can only use local disk, S3 or Azure), so every node
+keeps a full copy in `/var/lib/k3s-files/docmost`, like Linkding's. A node that
+dies takes with it the uploads of its last 2 minutes or so. A deleted file is
+copied back by the other nodes and stays on disk, unused.
+
+Redis holds the job queues, caches and which copy has a page open. It is not
+backed up and need not survive. If it is lost, queued work is gone: page history
+snapshots, notifications, mail, and a running import or export.
+
+If Docmost dies while someone is typing, the last 10 to 45 seconds are not yet
+in the database. An open tab, or the same browser opening the page again, sends
+them again. They are lost if that browser never comes back.
+
+The container waits 12 seconds before starting on purpose. After a kill, Redis
+says for up to 10 seconds that the dead copy still has the open pages, and a
+browser that reconnects in that time does not sync until reloaded.
+
+The extensions come from the `Database` object and belong to `postgres`. To
+restore a dump, run `pg_restore` in the database pod as under
+[Restore one database](#restore-one-database).
 
 ## What is kept when something is removed
 
