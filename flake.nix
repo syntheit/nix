@@ -138,11 +138,6 @@
       flake = false;
     };
 
-    malli-nix = {
-      url = "git+ssh://git@github.com/NRE-Product/malli-nix.git";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     deus = {
       # git+ssh via the github-deus alias defined in
       # home/modules/ssh.nix → github.com + ~/.ssh/mainkey, which has
