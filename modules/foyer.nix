@@ -5,6 +5,7 @@
   config,
   lib,
   pkgs,
+  vars,
   ...
 }:
 
@@ -61,7 +62,7 @@ in
 
     authorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ ];
+      default = [ vars.user.sshLogin ];
       description = "SSH public keys authorized for API access";
     };
 

@@ -1,4 +1,4 @@
-{ lib, pkgs, modulesPath, ... }:
+{ lib, pkgs, modulesPath, vars, ... }:
 
 # What every RackNerd KVM VPS host (conduit, bedrock) has in common: legacy-BIOS
 # GRUB, the qemu guest profile, server safety, key-only sshd, the admin user and
@@ -41,7 +41,7 @@
       # runs UsePAM no, and OpenSSH then refuses even key logins to a locked account.
       hashedPassword = "*";
       openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
+        vars.user.sshLogin
       ];
     };
   };

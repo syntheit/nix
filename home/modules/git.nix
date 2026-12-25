@@ -38,6 +38,6 @@
   };
 
   xdg.configFile."git/allowed_signers".text = ''
-    ${vars.user.email} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej ${vars.user.email}
+    ${vars.user.email} ${vars.user.sshKey} ${vars.user.email}
   '';
 }

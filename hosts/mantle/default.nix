@@ -38,9 +38,6 @@
     enable = true;
     domain = "mantle.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
-    ];
     # services/default.nix stops idle dockerd.
     docker.enable = false;
     nvidiaPackage = config.hardware.nvidia.package.bin;
@@ -60,7 +57,7 @@
   };
 
   users.users."${vars.user.name}".openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
+    vars.user.sshLogin
   ];
 
   # Passwordless sudo for wheel

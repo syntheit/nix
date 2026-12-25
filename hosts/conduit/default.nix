@@ -29,14 +29,11 @@
   malli.conduit.upstream.git = "nuc";
 
   # Foyer: server stats for vestal. Public behind Caddy, because conduit is not
-  # on the personal tailnet; requests are signed with the key below.
+  # on the personal tailnet; requests are signed with the login key.
   services.foyer = {
     enable = true;
     domain = "conduit.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
-    ];
   };
 
   networking = {

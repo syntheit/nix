@@ -30,9 +30,6 @@
     enable = true;
     domain = "raven.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
-    ];
     # CPU temperature from the Android host. The key can only run the script that
     # phone-temps.sh installs there, which prints one °C value per CPU cluster.
     temperatureCommand = "ssh -p 8022 -i ${config.sops.secrets.foyer_phone_ssh_key.path} -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $(ip route | awk '/default/ {print $3}') | sort -rn | head -1";
@@ -76,7 +73,7 @@
   };
 
   users.users."droid".openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
+    vars.user.sshLogin
   ];
 
   # Docker (start at boot — this is a server)

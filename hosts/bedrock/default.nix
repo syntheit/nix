@@ -50,9 +50,6 @@
     enable = true;
     domain = "bedrock.matv.io";
     jwtSecretFile = config.sops.secrets.foyer_jwt_secret.path;
-    authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdRcH2UWe31VdU62j3Ksbb6LDyS1APNW1BQMM8mvsej daniel@matv.io"
-    ];
   };
 
   # k3s: node 1 of 3, so it initializes the cluster (no serverAddr).
