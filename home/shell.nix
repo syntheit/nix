@@ -42,13 +42,16 @@ let
   mkSessionFn =
     letter: target:
     let
-      # MOSH_SERVER_NETWORK_TMOUT: a mosh-server whose client vanished otherwise
-      # lingers forever, and on the Macs that would hold the ssh-keepawake
-      # assertion (modules/darwin/common.nix) and keep the laptop awake on
-      # battery. Exit after 30 min with no client; the tmux session survives.
+      # MOSH_SERVER_NETWORK_TMOUT: how long mosh-server waits for a client that
+      # went silent, in seconds. When it gives up, the client can never
+      # reconnect (tmux survives), so this has to outlast a closed laptop: 7 days.
+      # Battery-powered targets get 30 min instead: on swift an abandoned
+      # mosh-server holds the ssh-keepawake assertion (modules/darwin/common.nix)
+      # and keeps the laptop awake.
+      moshTimeout = if target == "swift" || target == "fajita" then 1800 else 7 * 24 * 3600;
       launch =
         if transportFor target == "mosh" then
-          "mosh --server='env MOSH_SERVER_NETWORK_TMOUT=1800 mosh-server' ${target} -- bash -c"
+          "mosh --server='env MOSH_SERVER_NETWORK_TMOUT=${toString moshTimeout} mosh-server' ${target} -- bash -c"
         else
           "ssh -t ${target}";
     in
